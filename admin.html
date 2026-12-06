@@ -221,6 +221,104 @@
       font-size: 1.1rem;
       font-weight: 800;
     }
+
+    .sales-hub-bar {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      background: #fff;
+      padding: 12px 14px;
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      margin-bottom: 16px;
+      border-right: 4px solid var(--primary);
+    }
+    .sales-hub-bar.active {
+      display: flex;
+    }
+    .sales-hub-tabs {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .sales-mode-btn {
+      padding: 8px 16px;
+      border-radius: var(--radius-sm);
+      background: #f8fafc;
+      border: 2px solid var(--border);
+      font-weight: 700;
+      font-size: 0.9rem;
+      cursor: pointer;
+      color: #0f172a;
+    }
+    .sales-mode-btn.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    .tables-panel {
+      display: none;
+      background: #fff;
+      padding: 16px;
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      margin-bottom: 16px;
+    }
+    .tables-panel.active {
+      display: block;
+    }
+    .tables-panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+    .tables-legend {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      font-size: 0.85rem;
+      font-weight: 700;
+    }
+    .tables-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(115px, 1fr));
+      gap: 10px;
+    }
+    .table-tile {
+      border: 2px solid #cbd5e1;
+      border-radius: var(--radius-sm);
+      padding: 12px 8px;
+      text-align: center;
+      cursor: pointer;
+      background: #f0fdf4;
+      color: #166534;
+      font-weight: 800;
+      transition: 0.15s;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .table-tile:hover {
+      transform: translateY(-2px);
+    }
+    .table-tile.occupied {
+      background: #fff7ed;
+      border-color: #fb923c;
+      color: #9a3412;
+    }
+    .table-tile.selected {
+      outline: 3px solid var(--primary);
+    }
+    .table-tile small {
+      font-size: 0.75rem;
+      font-weight: 600;
+    }
   </style>
 </head>
 <body>
@@ -254,6 +352,31 @@
     </div>
 
     <section id="ordersSection">
+      <div id="salesHubBar" class="sales-hub-bar">
+        <strong style="color: var(--primary); font-size: 0.95rem;">🍽️ وضع المطعم والكافيه — المبيعات:</strong>
+        <div class="sales-hub-tabs">
+          <button type="button" class="sales-mode-btn active" data-sales-mode="all">📊 الكل</button>
+          <button type="button" class="sales-mode-btn" data-sales-mode="hall">🪑 الصالة (الطاولات)</button>
+          <button type="button" class="sales-mode-btn" data-sales-mode="cash">⚡ نقدي (ع الطاير)</button>
+          <button type="button" class="sales-mode-btn" data-sales-mode="delivery">🛵 دلفري (الطلبات)</button>
+        </div>
+      </div>
+
+      <div id="tablesPanel" class="tables-panel">
+        <div class="tables-panel-header">
+          <div>
+            <strong style="color: var(--primary); font-size: 1rem;">🪑 طاولات الصالة</strong>
+            <span id="tablesSummaryText" style="color: var(--text-muted); font-size: 0.85rem; margin-right: 8px;"></span>
+          </div>
+          <div class="tables-legend">
+            <span>🟢 فارغة</span>
+            <span>🟠 مشغولة / عليها طلب</span>
+            <button type="button" class="filter-pill-btn" id="clearTableFilterBtn" style="display:none;">عرض كل الطاولات</button>
+          </div>
+        </div>
+        <div id="tablesGrid" class="tables-grid"></div>
+      </div>
+
       <div class="orders-toolbar">
         <strong style="color: var(--primary); font-size: 0.95rem;">📋 تصفية الطلبات (من الأحدث للأقدم):</strong>
         <div class="orders-filter-group">
@@ -283,6 +406,22 @@
     let storeTimezone = (typeof window.STORE_TIMEZONE === 'string')
       ? window.STORE_TIMEZONE
       : (localStorage.getItem('store_timezone') || '');
+
+    let restaurantModeEnabled = (typeof window.RESTAURANT_MODE_ENABLED === 'boolean')
+      ? window.RESTAURANT_MODE_ENABLED
+      : (localStorage.getItem('restaurant_mode_enabled') === '1');
+
+    let restaurantTablesCount = Math.max(
+      1,
+      parseInt(
+        window.RESTAURANT_TABLES_COUNT ?? localStorage.getItem('restaurant_tables_count') ?? '10',
+        10
+      ) || 10
+    );
+
+    let currentSalesMode = 'all';
+    let selectedTableNumber = null;
+    let latestLoadedOrders = [];
 
     function formatCurrency(amount) {
       const num = Number(amount || 0).toFixed(2);
@@ -346,7 +485,22 @@
         window.STORE_TIMEZONE = nextTimezone;
         localStorage.setItem('store_timezone', nextTimezone);
 
-        if ((currencyChanged || timezoneChanged) && adminPassword && adminView.style.display !== 'none') {
+        const nextRestaurantMode = String(data?.settings?.restaurant_mode_enabled ?? '0').trim() === '1';
+        const nextTablesCount = Math.max(
+          1,
+          parseInt(data?.settings?.restaurant_tables_count || '10', 10) || 10
+        );
+        const restaurantChanged = (nextRestaurantMode !== restaurantModeEnabled) || (nextTablesCount !== restaurantTablesCount);
+
+        restaurantModeEnabled = nextRestaurantMode;
+        restaurantTablesCount = nextTablesCount;
+        window.RESTAURANT_MODE_ENABLED = nextRestaurantMode;
+        window.RESTAURANT_TABLES_COUNT = nextTablesCount;
+        localStorage.setItem('restaurant_mode_enabled', nextRestaurantMode ? '1' : '0');
+        localStorage.setItem('restaurant_tables_count', String(nextTablesCount));
+        syncSalesHubVisibility();
+
+        if ((currencyChanged || timezoneChanged || restaurantChanged) && adminPassword && adminView.style.display !== 'none') {
           loadOrders();
         }
       } catch (e) {}
@@ -440,6 +594,129 @@
       return Array.isArray(data.orders) ? data.orders : [];
     }
 
+    function detectOrderSalesChannel(order) {
+      const addr = String(order?.customer_address || '').trim();
+      const tableMatch = addr.match(/(?:طاولة|table)\s*#?\s*(\d+)/i);
+      if (tableMatch) {
+        return { channel: 'hall', tableNumber: parseInt(tableMatch[1], 10) };
+      }
+      if (!addr || addr.includes('نقدي') || addr.includes('ع الطاير') || addr.includes('تيك أواي') || addr.includes('صالة')) {
+        if (addr.includes('صالة')) return { channel: 'hall', tableNumber: null };
+        return { channel: 'cash', tableNumber: null };
+      }
+      return { channel: 'delivery', tableNumber: null };
+    }
+
+    function syncSalesHubVisibility() {
+      const hubBar = document.getElementById('salesHubBar');
+      const tablesPanel = document.getElementById('tablesPanel');
+      if (!hubBar || !tablesPanel) return;
+
+      if (!restaurantModeEnabled) {
+        currentSalesMode = 'all';
+        selectedTableNumber = null;
+        hubBar.classList.remove('active');
+        tablesPanel.classList.remove('active');
+        return;
+      }
+
+      hubBar.classList.add('active');
+      tablesPanel.classList.toggle('active', currentSalesMode === 'hall');
+      if (currentSalesMode === 'hall') {
+        renderTablesGrid(latestLoadedOrders);
+      }
+    }
+
+    function renderTablesGrid(orders) {
+      const grid = document.getElementById('tablesGrid');
+      const summary = document.getElementById('tablesSummaryText');
+      const clearBtn = document.getElementById('clearTableFilterBtn');
+      if (!grid) return;
+
+      const activeOrdersByTable = new Map();
+      (orders || []).forEach(o => {
+        if (o.status !== 'pending') return;
+        const info = detectOrderSalesChannel(o);
+        if (info.channel === 'hall' && info.tableNumber) {
+          activeOrdersByTable.set(info.tableNumber, (activeOrdersByTable.get(info.tableNumber) || 0) + 1);
+        }
+      });
+
+      let occupiedCount = 0;
+      grid.innerHTML = '';
+
+      for (let t = 1; t <= restaurantTablesCount; t++) {
+        const activeCount = activeOrdersByTable.get(t) || 0;
+        const isOccupied = activeCount > 0;
+        if (isOccupied) occupiedCount++;
+
+        const tile = document.createElement('button');
+        tile.type = 'button';
+        tile.className = `table-tile ${isOccupied ? 'occupied' : ''} ${selectedTableNumber === t ? 'selected' : ''}`;
+        tile.innerHTML = `
+          <span>🪑 طاولة ${t}</span>
+          <small>${isOccupied ? `مشغولة (${activeCount})` : 'فارغة'}</small>
+        `;
+        tile.onclick = () => {
+          selectedTableNumber = (selectedTableNumber === t) ? null : t;
+          applySalesModeAndRender();
+        };
+        grid.appendChild(tile);
+      }
+
+      if (summary) {
+        summary.textContent = `(الإجمالي: ${restaurantTablesCount} | مشغولة: ${occupiedCount} | فارغة: ${restaurantTablesCount - occupiedCount})`;
+      }
+      if (clearBtn) {
+        clearBtn.style.display = selectedTableNumber ? 'inline-block' : 'none';
+      }
+    }
+
+    document.querySelectorAll('.sales-mode-btn').forEach(btn => {
+      btn.onclick = () => {
+        document.querySelectorAll('.sales-mode-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentSalesMode = btn.dataset.salesMode || 'all';
+        if (currentSalesMode !== 'hall') {
+          selectedTableNumber = null;
+        }
+        syncSalesHubVisibility();
+        applySalesModeAndRender();
+      };
+    });
+
+    const clearTableFilterBtn = document.getElementById('clearTableFilterBtn');
+    if (clearTableFilterBtn) {
+      clearTableFilterBtn.onclick = () => {
+        selectedTableNumber = null;
+        applySalesModeAndRender();
+      };
+    }
+
+    function applySalesModeAndRender() {
+      ordersContainer.innerHTML = '';
+      emptyState.classList.add('hidden');
+
+      let filtered = [...latestLoadedOrders];
+      if (restaurantModeEnabled && currentSalesMode !== 'all') {
+        filtered = filtered.filter(o => detectOrderSalesChannel(o).channel === currentSalesMode);
+        if (currentSalesMode === 'hall' && selectedTableNumber) {
+          filtered = filtered.filter(o => detectOrderSalesChannel(o).tableNumber === selectedTableNumber);
+        }
+      }
+
+      if (currentSalesMode === 'hall') {
+        renderTablesGrid(latestLoadedOrders);
+      }
+
+      if (filtered.length === 0) {
+        emptyState.classList.remove('hidden');
+        return;
+      }
+
+      filtered.forEach(o => ordersContainer.appendChild(renderOrder(o)));
+    }
+
     // ---------- LOAD ORDERS ----------
     async function loadOrders() {
       loading.style.display = 'block';
@@ -460,14 +737,10 @@
         }
 
         orders = sortOrdersNewestFirst(orders);
+        latestLoadedOrders = orders;
         loading.style.display = 'none';
-
-        if (orders.length === 0) {
-          emptyState.classList.remove('hidden');
-          return;
-        }
-
-        orders.forEach(o => ordersContainer.appendChild(renderOrder(o)));
+        syncSalesHubVisibility();
+        applySalesModeAndRender();
       } catch (e) {
         loading.style.display = 'none';
         ordersContainer.innerHTML = `<p style="color:var(--danger); text-align:center;">❌ ${e.message}</p>`;

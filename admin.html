@@ -839,16 +839,8 @@
           return info.channel === 'hall' && Number(info.tableNumber) === tNum && o.status !== 'rejected';
         });
 
-        const draftKey = `hall_table_draft_items_${tNum}`;
         let draftItems = [];
-        try {
-          const savedDraft = JSON.parse(localStorage.getItem(draftKey) || 'null');
-          if (Array.isArray(savedDraft)) {
-            draftItems = savedDraft;
-          }
-        } catch (e) {}
-
-        if (!draftItems.length && tableOrders.length) {
+        if (tableOrders.length) {
           const mergedMap = new Map();
           tableOrders.forEach(o => {
             (o.items || []).forEach(it => {
@@ -869,6 +861,14 @@
             });
           });
           draftItems = [...mergedMap.values()];
+        } else {
+          const draftKey = `hall_table_draft_items_${tNum}`;
+          try {
+            const savedDraft = JSON.parse(localStorage.getItem(draftKey) || 'null');
+            if (Array.isArray(savedDraft)) {
+              draftItems = savedDraft;
+            }
+          } catch (e) {}
         }
 
         if (!draftItems.length) {
@@ -976,7 +976,7 @@
       } catch (e) {}
     }
 
-    document.getElementById('adminAddItemToTableBtn')?.addEventListener('click', () => {
+    document.getElementById('adminAddItemToTableBtn')?.addEventListener('click', async () => {
       if (!selectedTableNumber) return;
       const tNum = Number(selectedTableNumber);
       const selectEl = document.getElementById('adminHallProductSelect');
@@ -988,20 +988,42 @@
       const price = Number(opt.dataset.price || 0);
       const name = opt.dataset.name || opt.textContent;
       const pid = Number(opt.value);
+      const lineTotal = price * qty;
 
-      const items = collectCurrentHallTableDraft(tNum);
-      const existing = items.find(i => Number(i.product_id) === pid && i.name === name);
-      if (existing) {
-        existing.quantity = Number(existing.quantity || 0) + qty;
-      } else {
-        items.push({ product_id: pid, name, price, quantity: qty });
-      }
-
-      localStorage.setItem(`hall_table_draft_items_${tNum}`, JSON.stringify(items));
       markHallTableOccupiedInStorage(tNum);
-      if (qtyInput) qtyInput.value = '1';
-      renderTablesGrid(latestLoadedOrders);
-      renderSelectedTableControls(latestLoadedOrders);
+
+      try {
+        const res = await fetch('/api/orders', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            customer_name: `طاولة #${tNum}`,
+            customer_phone: 'صالة',
+            customer_address: `طاولة #${tNum}`,
+            total: lineTotal,
+            items: [{ product_id: pid, name, price, quantity: qty }]
+          })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || data.ok === false) {
+          throw new Error(data.error || 'تعذر حفظ الصنف على السيرفر');
+        }
+        localStorage.removeItem(`hall_table_draft_items_${tNum}`);
+        if (qtyInput) qtyInput.value = '1';
+        await loadOrders();
+      } catch (e) {
+        const items = collectCurrentHallTableDraft(tNum);
+        const existing = items.find(i => Number(i.product_id) === pid && i.name === name);
+        if (existing) {
+          existing.quantity = Number(existing.quantity || 0) + qty;
+        } else {
+          items.push({ product_id: pid, name, price, quantity: qty });
+        }
+        localStorage.setItem(`hall_table_draft_items_${tNum}`, JSON.stringify(items));
+        if (qtyInput) qtyInput.value = '1';
+        renderTablesGrid(latestLoadedOrders);
+        renderSelectedTableControls(latestLoadedOrders);
+      }
     });
 
     document.getElementById('adminSaveTableBtn')?.addEventListener('click', () => {

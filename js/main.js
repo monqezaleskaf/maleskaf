@@ -530,8 +530,27 @@ function renderHallFreeTables() {
   if (successBox) successBox.classList.add('hidden');
   if (hint) hint.textContent = 'اختر رقم طاولتك الفارغة للبدء باختيار الأقسام والأصناف.';
 
+  let mySession = null;
+  try {
+    mySession = JSON.parse(localStorage.getItem('hall_my_table_session') || 'null');
+  } catch (e) {}
+
   const occupied = getOccupiedHallTables();
   const freeTables = [];
+
+  if (mySession && mySession.table && occupied.has(Number(mySession.table))) {
+    const myTableNum = Number(mySession.table);
+    const myBtn = document.createElement('button');
+    myBtn.type = 'button';
+    myBtn.className = 'category-chip active';
+    myBtn.style.cssText = 'padding: 14px 10px; font-weight: 800; border-radius: 10px; text-align: center; grid-column: 1 / -1;';
+    myBtn.textContent = `➕ زيادة طلب على طاولتي (#${myTableNum})`;
+    myBtn.onclick = () => selectHallTable(myTableNum);
+    grid.appendChild(myBtn);
+  } else if (mySession) {
+    localStorage.removeItem('hall_my_table_session');
+  }
+
   for (let t = 1; t <= state.restaurantTablesCount; t++) {
     if (!occupied.has(t)) freeTables.push(t);
   }
@@ -712,10 +731,17 @@ async function submitHallOrder() {
       })
     }).catch(() => {});
 
+    const sessionToken = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
+    localStorage.setItem('hall_my_table_session', JSON.stringify({
+      table: Number(tableNum),
+      token: sessionToken
+    }));
+
     markHallTableOccupied(tableNum);
     localStorage.setItem('hall_new_order_alert', JSON.stringify({
       table: tableNum,
       total,
+      sessionToken,
       at: Date.now()
     }));
 

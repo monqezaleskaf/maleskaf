@@ -452,6 +452,16 @@
     let currentSalesMode = 'all';
     let selectedTableNumber = null;
     let latestLoadedOrders = [];
+    let hallAdminProducts = [];
+
+    function escapeHtml(val) {
+      return String(val ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
 
     function formatCurrency(amount) {
       const num = Number(amount || 0).toFixed(2);
@@ -734,28 +744,7 @@
       const catSelect = document.getElementById('adminHallCategorySelect');
       if (selectEl) {
         try {
-          let listProducts = Array.isArray(window.allProducts)
-            ? window.allProducts
-            : (Array.isArray(window.productsList) ? window.productsList : []);
-
-          if (!listProducts.length) {
-            const domRows = [...document.querySelectorAll('#productsTableBody tr, table tbody tr')];
-            const fromDom = domRows.map((tr, idx) => {
-              const cells = [...tr.querySelectorAll('td')].map(td => td.textContent.trim());
-              if (cells.length < 3) return null;
-              const name = cells[1] || cells[0] || `صنف ${idx + 1}`;
-              const cat = cells.find(c => !/^\d+(\.\d+)?$/.test(c) && !c.includes('#') && c !== name && c.length < 40) || '';
-              const priceMatch = cells.join(' ').match(/(\d+(?:\.\d+)?)/);
-              const price = priceMatch ? Number(priceMatch[1]) : 0;
-              const idMatch = (cells[0] || '').match(/\d+/);
-              const id = idMatch ? Number(idMatch[0]) : (idx + 1);
-              return { id, name, category: cat, price };
-            }).filter(Boolean);
-            if (fromDom.length > 0) {
-              listProducts = fromDom;
-            }
-          }
-
+          let listProducts = Array.isArray(hallAdminProducts) ? hallAdminProducts : [];
           if (!listProducts.length) {
             const baseUrl = (typeof API_BASE === 'string' && API_BASE) ? API_BASE.replace(/\/+$/, '') : '/api';
             const endpoints = [`${baseUrl}/products`, '/api/products'];
@@ -765,20 +754,18 @@
                   cache: 'no-store',
                   headers: adminPassword ? { 'X-Admin-Password': adminPassword } : {}
                 });
-                if (!res.ok) continue;
-                const data = await res.json();
+                const data = await res.json().catch(() => null);
                 const parsed = Array.isArray(data)
                   ? data
                   : (Array.isArray(data?.products) ? data.products : (Array.isArray(data?.items) ? data.items : []));
                 if (parsed.length > 0) {
                   listProducts = parsed;
+                  hallAdminProducts = parsed;
                   break;
                 }
               } catch (_) {}
             }
           }
-
-          window._hallAdminProducts = listProducts;
 
           if (catSelect) {
             const categories = [...new Set(listProducts.map(p => String(p.category || '').trim()).filter(Boolean))];
@@ -803,7 +790,7 @@
                   const pprice = Number(p.price ?? 0);
                   const pcat = String(p.category || '').trim();
                   const label = pcat
-                    ? `${pname} [${pcat}] — ${formatCurrency(pprice)}`
+                    ? `${pname} (${pcat}) — ${formatCurrency(pprice)}`
                     : `${pname} — ${formatCurrency(pprice)}`;
                   return `<option value="${escapeHtml(pid)}" data-name="${escapeHtml(pname)}" data-price="${pprice}">${escapeHtml(label)}</option>`;
                 })

@@ -338,6 +338,7 @@
     <a href="/" class="nav-item"><span class="nav-icon">🏠</span><span class="nav-label">الرئيسية</span></a>
     <a href="/offers.html" class="nav-item active"><span class="nav-icon">🏷️</span><span class="nav-label">العروض</span></a>
     <a href="/new.html" class="nav-item"><span class="nav-icon">✨</span><span class="nav-label">جديدنا</span></a>
+    <a href="/#hall" class="nav-item" id="hallNavTab" style="display: none;"><span class="nav-icon">🪑</span><span class="nav-label">الصالة</span></a>
   </nav>
 
   <script>
@@ -1082,6 +1083,15 @@
         storeCurrency = nextCurrency;
         window.STORE_CURRENCY = nextCurrency;
         localStorage.setItem('store_currency', nextCurrency);
+
+        const nextRestaurantMode = String(settings.restaurant_mode_enabled ?? '0').trim() === '1';
+        window.RESTAURANT_MODE_ENABLED = nextRestaurantMode;
+        localStorage.setItem('restaurant_mode_enabled', nextRestaurantMode ? '1' : '0');
+        const hallNavTab = document.getElementById('hallNavTab');
+        if (hallNavTab) {
+          hallNavTab.style.display = nextRestaurantMode ? '' : 'none';
+        }
+
         if (currencyChanged && cachedOffers.length) {
           renderOffersGrid(cachedOffers);
         }

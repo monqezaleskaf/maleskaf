@@ -728,16 +728,29 @@
       box.style.display = 'block';
       titleEl.textContent = `🪑 إدارة الطاولة #${selectedTableNumber}`;
 
-      if (selectEl && selectEl.options.length === 0) {
+      if (selectEl) {
         try {
-          const res = await fetch('/api/products');
+          const res = await fetch('/api/products', { cache: 'no-store' });
           const data = await res.json();
-          if (data?.ok && Array.isArray(data.products)) {
-            selectEl.innerHTML = data.products
-              .map(p => `<option value="${p.id}" data-name="${escapeHtml(p.name)}" data-price="${p.price}">${escapeHtml(p.name)} (${formatCurrency(p.price)})</option>`)
+          const listProducts = Array.isArray(data)
+            ? data
+            : (Array.isArray(data?.products) ? data.products : (Array.isArray(data?.items) ? data.items : []));
+
+          if (listProducts.length > 0) {
+            selectEl.innerHTML = listProducts
+              .map(p => {
+                const pid = p.id ?? p.product_id ?? '';
+                const pname = p.name ?? p.title ?? '';
+                const pprice = Number(p.price ?? 0);
+                return `<option value="${escapeHtml(pid)}" data-name="${escapeHtml(pname)}" data-price="${pprice}">${escapeHtml(pname)} (${formatCurrency(pprice)})</option>`;
+              })
               .join('');
+          } else {
+            selectEl.innerHTML = '<option value="">لا توجد أصناف متاحة</option>';
           }
-        } catch (e) {}
+        } catch (e) {
+          selectEl.innerHTML = '<option value="">تعذر تحميل الأصناف</option>';
+        }
       }
 
       const listEl = document.getElementById('selectedTableOrdersList');

@@ -540,8 +540,10 @@ function renderHallFreeTables() {
 
   if (mySession && mySession.table) {
     const myTableNum = Number(mySession.table);
+    const maxAgeMs = 4 * 60 * 60 * 1000;
+    const isExpired = !mySession.openedAt || (Date.now() - Number(mySession.openedAt)) > maxAgeMs;
 
-    if (!occupied.has(myTableNum)) {
+    if (isExpired || !occupied.has(myTableNum)) {
       localStorage.removeItem('hall_my_table_session');
       localStorage.removeItem(`hall_my_orders_${myTableNum}`);
       mySession = null;

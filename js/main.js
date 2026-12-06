@@ -44,9 +44,23 @@ async function loadStoreCurrency() {
       data?.restaurant_mode_enabled ??
       '0';
     const nextRestaurantMode = String(restVal).trim() === '1';
+    const nextTablesCount = Math.max(
+      1,
+      parseInt(
+        data?.settings?.restaurant_tables_count ??
+        data?.restaurant_tables_count ??
+        state.restaurantTablesCount ??
+        '10',
+        10
+      ) || 10
+    );
     state.restaurantModeEnabled = nextRestaurantMode;
+    state.restaurantTablesCount = nextTablesCount;
     window.RESTAURANT_MODE_ENABLED = nextRestaurantMode;
+    window.RESTAURANT_TABLES_COUNT = nextTablesCount;
     localStorage.setItem('restaurant_mode_enabled', nextRestaurantMode ? '1' : '0');
+    localStorage.setItem('restaurant_tables_count', String(nextTablesCount));
+    syncHallNavTabVisibility();
 
     if (nextRestaurantMode) {
       state.selectedBrand = null;
@@ -74,7 +88,14 @@ const state = {
   selectedCategory: null,
   brands: [],
   categories: [],
-  restaurantModeEnabled: localStorage.getItem('restaurant_mode_enabled') === '1'
+  restaurantModeEnabled: localStorage.getItem('restaurant_mode_enabled') === '1',
+  restaurantTablesCount: Math.max(
+    1,
+    parseInt(localStorage.getItem('restaurant_tables_count') || '10', 10) || 10
+  ),
+  hallSelectedTable: null,
+  hallSelectedCategory: null,
+  hallQuantities: {}
 };
 
 // ---------- DOM refs ----------
@@ -465,6 +486,306 @@ function escapeHtml(s) {
 updateCartBadge();
 loadStoreCurrency();
 fetchProducts();
+
+// ============================================================
+// 11-B) HALL DINE-IN FLOW (طاولات فارغة ← أقسام وأصناف وعدد ← إتمام الطلب)
+// ============================================================
+function syncHallNavTabVisibility() {
+  const hallTab = document.getElementById('hallNavTab');
+  if (!hallTab) return;
+  hallTab.style.display = state.restaurantModeEnabled ? '' : 'none';
+}
+
+function getOccupiedHallTables() {
+  const occupied = new Set();
+  try {
+    const localHall = JSON.parse(localStorage.getItem('hall_occupied_tables') || '[]');
+    if (Array.isArray(localHall)) {
+      localHall.forEach(t => {
+        const n = parseInt(t, 10);
+        if (!Number.isNaN(n) && n >= 1) occupied.add(n);
+      });
+    }
+  } catch (e) {}
+  return occupied;
+}
+
+function markHallTableOccupied(tableNumber) {
+  const occupied = getOccupiedHallTables();
+  occupied.add(Number(tableNumber));
+  localStorage.setItem('hall_occupied_tables', JSON.stringify([...occupied]));
+}
+
+function renderHallFreeTables() {
+  const grid = document.getElementById('hallFreeTablesGrid');
+  const noFreeMsg = document.getElementById('hallNoFreeTablesMsg');
+  const tablesStep = document.getElementById('hallTablesStep');
+  const menuStep = document.getElementById('hallMenuStep');
+  const successBox = document.getElementById('hallOrderSuccess');
+  const hint = document.getElementById('hallStepHint');
+  if (!grid) return;
+
+  if (tablesStep) tablesStep.classList.remove('hidden');
+  if (menuStep) menuStep.classList.add('hidden');
+  if (successBox) successBox.classList.add('hidden');
+  if (hint) hint.textContent = 'اختر رقم طاولتك الفارغة للبدء باختيار الأقسام والأصناف.';
+
+  const occupied = getOccupiedHallTables();
+  const freeTables = [];
+  for (let t = 1; t <= state.restaurantTablesCount; t++) {
+    if (!occupied.has(t)) freeTables.push(t);
+  }
+
+  grid.innerHTML = '';
+  if (freeTables.length === 0) {
+    if (noFreeMsg) noFreeMsg.classList.remove('hidden');
+    return;
+  }
+
+  if (noFreeMsg) noFreeMsg.classList.add('hidden');
+
+  freeTables.forEach(tableNum => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'category-chip';
+    btn.style.cssText = 'padding: 14px 10px; font-weight: 800; border-radius: 10px; text-align: center;';
+    btn.textContent = `🪑 طاولة ${tableNum}`;
+    btn.onclick = () => selectHallTable(tableNum);
+    grid.appendChild(btn);
+  });
+}
+
+function selectHallTable(tableNum) {
+  state.hallSelectedTable = tableNum;
+  state.hallSelectedCategory = null;
+  state.hallQuantities = {};
+
+  const tablesStep = document.getElementById('hallTablesStep');
+  const menuStep = document.getElementById('hallMenuStep');
+  const label = document.getElementById('hallSelectedTableLabel');
+  const hint = document.getElementById('hallStepHint');
+
+  if (tablesStep) tablesStep.classList.add('hidden');
+  if (menuStep) menuStep.classList.remove('hidden');
+  if (label) label.textContent = `🪑 طاولة #${tableNum}`;
+  if (hint) hint.textContent = 'اختر القسم والصنف وحدد العدد المطلوب، ثم اضغط إتمام الطلب.';
+
+  renderHallCategoriesAndProducts();
+  updateHallOrderTotal();
+}
+
+function renderHallCategoriesAndProducts() {
+  const catBar = document.getElementById('hallCategoriesBar');
+  const prodList = document.getElementById('hallProductsList');
+  if (!catBar || !prodList) return;
+
+  const cats = [...new Set(state.products.map(p => p.category).filter(Boolean))];
+  catBar.innerHTML = '';
+
+  const allCatBtn = document.createElement('button');
+  allCatBtn.type = 'button';
+  allCatBtn.className = 'category-chip' + (state.hallSelectedCategory === null ? ' active' : '');
+  allCatBtn.textContent = 'الكل';
+  allCatBtn.onclick = () => {
+    state.hallSelectedCategory = null;
+    renderHallCategoriesAndProducts();
+  };
+  catBar.appendChild(allCatBtn);
+
+  cats.forEach(cat => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'category-chip' + (state.hallSelectedCategory === cat ? ' active' : '');
+    btn.textContent = cat;
+    btn.onclick = () => {
+      state.hallSelectedCategory = cat;
+      renderHallCategoriesAndProducts();
+    };
+    catBar.appendChild(btn);
+  });
+
+  const visibleProducts = state.products.filter(p => {
+    if ((p.stock || 0) <= 0) return false;
+    if (state.hallSelectedCategory && p.category !== state.hallSelectedCategory) return false;
+    return true;
+  });
+
+  prodList.innerHTML = '';
+  if (visibleProducts.length === 0) {
+    prodList.innerHTML = '<p style="text-align:center; color:var(--text-muted); padding:16px;">لا توجد أصناف متاحة في هذا القسم</p>';
+    return;
+  }
+
+  visibleProducts.forEach(p => {
+    const pid = Number(p.id);
+    const maxQty = Math.max(1, Number(p.stock || 1));
+    const currentQty = Number(state.hallQuantities[pid] || 0);
+
+    const row = document.createElement('div');
+    row.style.cssText = 'display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; background:#f9fafb; border:1px solid var(--border); border-radius:10px; padding:10px 12px;';
+    row.innerHTML = `
+      <div style="min-width:150px; flex:1;">
+        <div style="font-weight:700; color:#0f172a;">${escapeHtml(p.name)}</div>
+        <div style="font-size:0.82rem; color:var(--primary); font-weight:700;">${formatCurrency(p.price)} ${p.category ? `• ${escapeHtml(p.category)}` : ''}</div>
+      </div>
+      <div class="qty-control" style="gap:8px; margin:0;">
+        <button type="button" class="qty-btn hall-minus">−</button>
+        <span class="qty-value hall-qty-val">${currentQty}</span>
+        <button type="button" class="qty-btn hall-plus">+</button>
+      </div>
+    `;
+
+    const setRowQty = (nextQ) => {
+      const clamped = Math.max(0, Math.min(maxQty, nextQ));
+      if (clamped === 0) {
+        delete state.hallQuantities[pid];
+      } else {
+        state.hallQuantities[pid] = clamped;
+      }
+      row.querySelector('.hall-qty-val').textContent = clamped;
+      updateHallOrderTotal();
+    };
+
+    row.querySelector('.hall-minus').onclick = () => setRowQty((state.hallQuantities[pid] || 0) - 1);
+    row.querySelector('.hall-plus').onclick = () => setRowQty((state.hallQuantities[pid] || 0) + 1);
+
+    prodList.appendChild(row);
+  });
+}
+
+function updateHallOrderTotal() {
+  const totalEl = document.getElementById('hallOrderTotal');
+  if (!totalEl) return;
+
+  let total = 0;
+  Object.entries(state.hallQuantities).forEach(([pid, qty]) => {
+    const prod = state.products.find(p => Number(p.id) === Number(pid));
+    if (prod && qty > 0) {
+      total += Number(prod.price || 0) * Number(qty);
+    }
+  });
+  totalEl.textContent = formatCurrency(total);
+}
+
+async function submitHallOrder() {
+  if (!state.hallSelectedTable) {
+    showToast('اختر رقم الطاولة أولاً');
+    return;
+  }
+
+  const chosenItems = Object.entries(state.hallQuantities)
+    .filter(([, qty]) => Number(qty) > 0)
+    .map(([pid, qty]) => {
+      const prod = state.products.find(p => Number(p.id) === Number(pid));
+      return {
+        product_id: Number(pid),
+        name: prod ? prod.name : `صنف #${pid}`,
+        price: prod ? Number(prod.price || 0) : 0,
+        quantity: Number(qty)
+      };
+    });
+
+  if (chosenItems.length === 0) {
+    showToast('اختر صنفاً واحداً على الأقل وحدد عدده');
+    return;
+  }
+
+  const submitBtn = document.getElementById('hallSubmitOrderBtn');
+  if (submitBtn) {
+    submitBtn.disabled = true;
+    submitBtn.textContent = '⏳ جاري إرسال الطلب...';
+  }
+
+  const total = chosenItems.reduce((sum, it) => sum + it.price * it.quantity, 0);
+  const tableNum = state.hallSelectedTable;
+
+  try {
+    await fetch(`${API_BASE}/orders`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        customer_name: `زبون طاولة #${tableNum}`,
+        customer_phone: 'صالة',
+        customer_address: `طاولة #${tableNum}`,
+        total,
+        items: chosenItems
+      })
+    }).catch(() => {});
+
+    markHallTableOccupied(tableNum);
+    localStorage.setItem('hall_new_order_alert', JSON.stringify({
+      table: tableNum,
+      total,
+      at: Date.now()
+    }));
+
+    const tablesStep = document.getElementById('hallTablesStep');
+    const menuStep = document.getElementById('hallMenuStep');
+    const successBox = document.getElementById('hallOrderSuccess');
+    const detailsEl = document.getElementById('hallOrderSuccessDetails');
+
+    if (tablesStep) tablesStep.classList.add('hidden');
+    if (menuStep) menuStep.classList.add('hidden');
+    if (successBox) successBox.classList.remove('hidden');
+    if (detailsEl) {
+      detailsEl.textContent = `تم فتح الطاولة #${tableNum} وإرسال طلبك (${formatCurrency(total)}) للكاشير ليتم توجيه النادل إليك.`;
+    }
+  } finally {
+    if (submitBtn) {
+      submitBtn.disabled = false;
+      submitBtn.textContent = '✅ إتمام الطلب';
+    }
+  }
+}
+
+function openHallModal() {
+  if (!state.restaurantModeEnabled) return;
+  const modal = document.getElementById('hallModal');
+  if (!modal) return;
+  modal.classList.remove('hidden');
+  document.body.classList.add('modal-open');
+  renderHallFreeTables();
+}
+
+function closeHallModal() {
+  const modal = document.getElementById('hallModal');
+  if (!modal) return;
+  modal.classList.add('hidden');
+  document.body.classList.remove('modal-open');
+}
+
+(function bindHallEvents() {
+  syncHallNavTabVisibility();
+
+  const hallTab = document.getElementById('hallNavTab');
+  if (hallTab) {
+    hallTab.addEventListener('click', (e) => {
+      e.preventDefault();
+      openHallModal();
+    });
+  }
+
+  document.getElementById('closeHallModal')?.addEventListener('click', closeHallModal);
+  document.getElementById('hallModal')?.addEventListener('click', (e) => {
+    if (e.target.id === 'hallModal') closeHallModal();
+  });
+  document.getElementById('hallChangeTableBtn')?.addEventListener('click', () => {
+    state.hallSelectedTable = null;
+    renderHallFreeTables();
+  });
+  document.getElementById('hallSubmitOrderBtn')?.addEventListener('click', submitHallOrder);
+  document.getElementById('hallDoneBtn')?.addEventListener('click', closeHallModal);
+
+  if (location.hash === '#hall') {
+    const waitReady = setInterval(() => {
+      if (state.products.length > 0) {
+        clearInterval(waitReady);
+        openHallModal();
+      }
+    }, 200);
+    setTimeout(() => clearInterval(waitReady), 8000);
+  }
+})();
 
 // ============================================================
 // 12) PRODUCT MODAL (نافذة المنتج المنبثقة)

@@ -546,6 +546,7 @@ function renderHallFreeTables() {
     if (isExpired || !occupied.has(myTableNum)) {
       localStorage.removeItem('hall_my_table_session');
       localStorage.removeItem(`hall_my_orders_${myTableNum}`);
+      localStorage.removeItem(`hall_table_draft_items_${myTableNum}`);
       mySession = null;
     } else {
       const myWrap = document.createElement('div');

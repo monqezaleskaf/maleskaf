@@ -1129,6 +1129,16 @@
             status: 'closed'
           })
         }).catch(() => {});
+
+        await fetch('/api/orders', {
+          method: 'PATCH',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-Admin-Password': adminPassword
+          },
+          body: JSON.stringify({ id: ord.id, status: 'closed' })
+        }).catch(() => {});
+
         ord.status = 'closed';
       }
 

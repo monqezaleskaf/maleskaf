@@ -840,36 +840,55 @@
         });
 
         let draftItems = [];
-        if (tableOrders.length) {
-          const mergedMap = new Map();
-          tableOrders.forEach(o => {
-            (o.items || []).forEach(it => {
-              const key = `${it.product_id || ''}__${it.name || ''}`;
-              const prev = mergedMap.get(key);
-              const qty = Number(it.quantity || 1);
-              const price = Number(it.price || 0);
-              if (prev) {
-                prev.quantity += qty;
-              } else {
-                mergedMap.set(key, {
-                  product_id: it.product_id || null,
-                  name: it.name || 'صنف',
-                  price,
-                  quantity: qty
-                });
-              }
+        const mergedMap = new Map();
+
+        const addItemToMap = (it) => {
+          if (!it) return;
+          const name = it.name || it.product_name || it.title || '';
+          const qty = Math.max(1, Number(it.quantity ?? it.qty ?? 1) || 1);
+          const price = Number(it.price ?? it.unit_price ?? 0) || 0;
+          const pid = it.product_id ?? it.id ?? null;
+          if (!name && !pid) return;
+          const key = `${pid || ''}__${name}`;
+          const prev = mergedMap.get(key);
+          if (prev) {
+            prev.quantity += qty;
+          } else {
+            mergedMap.set(key, {
+              product_id: pid,
+              name: name || `صنف #${pid}`,
+              price,
+              quantity: qty
             });
+          }
+        };
+
+        if (tableOrders.length) {
+          tableOrders.forEach(o => {
+            const rawItems = Array.isArray(o.items)
+              ? o.items
+              : (Array.isArray(o.order_items) ? o.order_items : []);
+            rawItems.forEach(addItemToMap);
           });
-          draftItems = [...mergedMap.values()];
-        } else {
-          const draftKey = `hall_table_draft_items_${tNum}`;
+        }
+
+        if (mergedMap.size === 0) {
           try {
-            const savedDraft = JSON.parse(localStorage.getItem(draftKey) || 'null');
-            if (Array.isArray(savedDraft)) {
-              draftItems = savedDraft;
+            const savedDraft = JSON.parse(localStorage.getItem(`hall_table_draft_items_${tNum}`) || 'null');
+            if (Array.isArray(savedDraft)) savedDraft.forEach(addItemToMap);
+          } catch (e) {}
+        }
+
+        if (mergedMap.size === 0) {
+          try {
+            const alertObj = JSON.parse(localStorage.getItem('hall_new_order_alert') || 'null');
+            if (alertObj && Number(alertObj.table) === tNum && Array.isArray(alertObj.items)) {
+              alertObj.items.forEach(addItemToMap);
             }
           } catch (e) {}
         }
+
+        draftItems = [...mergedMap.values()];
 
         if (!draftItems.length) {
           listEl.innerHTML = '<div style="padding:10px; background:#f9fafb; border-radius:8px; color:var(--text-muted); font-size:0.88rem;">لا توجد أصناف مسجلة على هذه الطاولة حالياً. يمكنك فتح الطاولة أو إضافة صنف لها.</div>';

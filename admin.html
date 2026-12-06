@@ -684,25 +684,25 @@
 
       const activeOrdersByTable = new Map();
       (orders || []).forEach(o => {
-        if (o.status === 'rejected') return;
+        if (o.status === 'rejected' || o.status === 'closed') return;
         const info = detectOrderSalesChannel(o);
         if (info.channel === 'hall' && info.tableNumber) {
           const tNum = Number(info.tableNumber);
-          let hasDraft = false;
-          try {
-            const draft = JSON.parse(localStorage.getItem(`hall_table_draft_items_${tNum}`) || 'null');
-            hasDraft = Array.isArray(draft) && draft.length > 0;
-          } catch (e) {}
-          let isOccupiedLocal = false;
-          try {
-            const localHall = JSON.parse(localStorage.getItem('hall_occupied_tables') || '[]');
-            isOccupiedLocal = Array.isArray(localHall) && localHall.map(Number).includes(tNum);
-          } catch (e) {}
-          if (o.status === 'pending' || hasDraft || isOccupiedLocal) {
-            activeOrdersByTable.set(tNum, (activeOrdersByTable.get(tNum) || 0) + 1);
-          }
+          activeOrdersByTable.set(tNum, (activeOrdersByTable.get(tNum) || 0) + 1);
         }
       });
+
+      try {
+        const localHall = JSON.parse(localStorage.getItem('hall_occupied_tables') || '[]');
+        if (Array.isArray(localHall)) {
+          localHall.forEach(t => {
+            const tNum = parseInt(t, 10);
+            if (!Number.isNaN(tNum) && tNum >= 1 && !activeOrdersByTable.has(tNum)) {
+              activeOrdersByTable.set(tNum, 1);
+            }
+          });
+        }
+      } catch (e) {}
 
       try {
         const localHall = JSON.parse(localStorage.getItem('hall_occupied_tables') || '[]');
@@ -1091,19 +1091,26 @@
 
       const tableOrdersToClose = (latestLoadedOrders || []).filter(o => {
         const info = detectOrderSalesChannel(o);
-        return info.channel === 'hall' && Number(info.tableNumber) === tNum && o.status === 'pending';
+        return info.channel === 'hall' && Number(info.tableNumber) === tNum && o.status !== 'rejected' && o.status !== 'closed';
       });
 
       for (const ord of tableOrdersToClose) {
-        await fetch('/api/orders', {
-          method: 'PATCH',
+        await fetch('/api/admin', {
+          method: 'POST',
           headers: {
             'Content-Type': 'application/json',
             'X-Admin-Password': adminPassword
           },
-          body: JSON.stringify({ id: ord.id, status: 'approved' })
+          body: JSON.stringify({
+            action: 'save',
+            order_id: ord.id,
+            items: ord.items || [],
+            deleted_item_ids: [],
+            total: ord.total || 0,
+            status: 'closed'
+          })
         }).catch(() => {});
-        ord.status = 'approved';
+        ord.status = 'closed';
       }
 
       localStorage.setItem('hall_table_closed_signal', JSON.stringify({
@@ -1493,13 +1500,25 @@
     });
 
     window.addEventListener('storage', (e) => {
-      if (e.key === 'hall_new_order_alert' || e.key === 'hall_occupied_tables') {
+      if (e.key === 'hall_new_order_alert' || e.key === 'hall_occupied_tables' || e.key === 'hall_table_closed_signal') {
         if (adminPassword && adminView.style.display !== 'none') {
           checkHallOrderNotifications();
           loadOrders();
         }
       }
     });
+
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && adminPassword && adminView.style.display !== 'none') {
+        loadOrders();
+      }
+    });
+
+    setInterval(() => {
+      if (!document.hidden && adminPassword && adminView.style.display !== 'none' && restaurantModeEnabled) {
+        loadOrders();
+      }
+    }, 8000);
 
     // ---------- INIT ----------
     if (adminPassword) {

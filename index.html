@@ -325,6 +325,54 @@
     </div>
   </div>
 
+  <!-- ============ HALL DINE-IN MODAL ============ -->
+  <div class="modal-overlay hidden" id="hallModal" style="z-index: 260;">
+    <div class="modal-content" style="max-width: 640px; width: 95vw; max-height: 90vh; overflow-y: auto; text-align: right;">
+      <button type="button" class="modal-close" id="closeHallModal">✕</button>
+      <h3 style="color: var(--primary); margin-bottom: 10px;">🪑 طلب من الصالة</h3>
+      <p id="hallStepHint" style="color: var(--text-muted); font-size: 0.88rem; margin-bottom: 14px;">
+        اختر رقم طاولتك الفارغة للبدء باختيار الأقسام والأصناف.
+      </p>
+
+      <!-- الخطوة 1: الطاولات الفارغة فقط -->
+      <div id="hallTablesStep">
+        <div id="hallFreeTablesGrid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(105px, 1fr)); gap: 10px;"></div>
+        <div id="hallNoFreeTablesMsg" class="empty-state hidden" style="padding: 20px;">
+          <p>عذراً، جميع الطاولات مشغولة حالياً.</p>
+        </div>
+      </div>
+
+      <!-- الخطوة 2: الأقسام والأصناف والعدد داخل الطاولة المختارة -->
+      <div id="hallMenuStep" class="hidden">
+        <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; background: #f8fafc; padding: 10px 12px; border-radius: 8px; margin-bottom: 12px;">
+          <strong style="color: var(--primary);" id="hallSelectedTableLabel">طاولة #—</strong>
+          <button type="button" class="btn-outline" id="hallChangeTableBtn" style="padding: 6px 12px; font-size: 0.82rem;">تغيير الطاولة</button>
+        </div>
+
+        <div id="hallCategoriesBar" style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px;"></div>
+        <div id="hallProductsList" style="display: flex; flex-direction: column; gap: 10px; margin-bottom: 16px;"></div>
+
+        <div style="border-top: 1px solid var(--border); padding-top: 12px; display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;">
+          <div>
+            <span style="font-size: 0.88rem; color: var(--text-muted);">إجمالي طلب الطاولة:</span>
+            <strong id="hallOrderTotal" style="color: var(--primary); font-size: 1.15rem; margin-right: 6px;">0.00</strong>
+          </div>
+          <button type="button" class="btn-primary" id="hallSubmitOrderBtn" style="padding: 12px 20px; font-weight: 700;">
+            ✅ إتمام الطلب
+          </button>
+        </div>
+      </div>
+
+      <!-- رسالة تأكيد إرسال الطلب -->
+      <div id="hallOrderSuccess" class="hidden" style="text-align: center; padding: 24px 12px;">
+        <div style="font-size: 2.2rem; margin-bottom: 8px;">✅</div>
+        <h4 style="color: var(--success, #10b981); margin-bottom: 6px;">تم إرسال طلبك بنجاح</h4>
+        <p id="hallOrderSuccessDetails" style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 14px;"></p>
+        <button type="button" class="btn-primary" id="hallDoneBtn" style="padding: 10px 20px;">حسناً</button>
+      </div>
+    </div>
+  </div>
+
   <script src="/js/main.js"></script>
 
   <!-- ============ SHARE MENU ============ -->
@@ -365,6 +413,10 @@
     <a href="/new.html" class="nav-item">
       <span class="nav-icon">✨</span>
       <span class="nav-label">جديدنا</span>
+    </a>
+    <a href="#hall" class="nav-item" id="hallNavTab" style="display: none;">
+      <span class="nav-icon">🪑</span>
+      <span class="nav-label">الصالة</span>
     </a>
   </nav>
 

@@ -637,14 +637,22 @@
 
     function detectOrderSalesChannel(order) {
       const addr = String(order?.customer_address || '').trim();
-      const tableMatch = addr.match(/(?:طاولة|table)\s*#?\s*(\d+)/i);
-      if (tableMatch) {
-        return { channel: 'hall', tableNumber: parseInt(tableMatch[1], 10) };
+      const phone = String(order?.customer_phone || '').trim();
+      const name = String(order?.customer_name || '').trim();
+      const combined = `${addr} ${phone} ${name}`;
+
+      const tableMatch = combined.match(/(?:طاولة|table)\s*#?\s*(\d+)/i);
+      if (tableMatch || addr.includes('صالة') || phone.includes('صالة')) {
+        return {
+          channel: 'hall',
+          tableNumber: tableMatch ? parseInt(tableMatch[1], 10) : null
+        };
       }
-      if (!addr || addr.includes('نقدي') || addr.includes('ع الطاير') || addr.includes('تيك أواي') || addr.includes('صالة')) {
-        if (addr.includes('صالة')) return { channel: 'hall', tableNumber: null };
+
+      if (combined.includes('نقدي') || combined.includes('ع الطاير') || combined.includes('تيك أواي')) {
         return { channel: 'cash', tableNumber: null };
       }
+
       return { channel: 'delivery', tableNumber: null };
     }
 
@@ -1115,7 +1123,13 @@
 
       let filtered = [...latestLoadedOrders];
       if (restaurantModeEnabled && currentSalesMode !== 'all') {
-        filtered = filtered.filter(o => detectOrderSalesChannel(o).channel === currentSalesMode);
+        filtered = filtered.filter(o => {
+          const info = detectOrderSalesChannel(o);
+          if (currentSalesMode === 'cash') {
+            return info.channel === 'cash';
+          }
+          return info.channel === currentSalesMode;
+        });
         if (currentSalesMode === 'hall' && selectedTableNumber) {
           filtered = filtered.filter(o => detectOrderSalesChannel(o).tableNumber === selectedTableNumber);
         }

@@ -599,24 +599,17 @@ async function renderHallFreeTables() {
     }
   }
 
-  const freeTables = [];
-  for (let t = 1; t <= state.restaurantTablesCount; t++) {
-    if (!occupied.has(t)) freeTables.push(t);
-  }
-
-  if (freeTables.length === 0) {
-    if (noFreeMsg) noFreeMsg.classList.remove('hidden');
-    return;
-  }
-
   if (noFreeMsg) noFreeMsg.classList.add('hidden');
 
-  freeTables.forEach(tableNum => {
+  for (let tableNum = 1; tableNum <= state.restaurantTablesCount; tableNum++) {
+    const isBusyInitially = occupied.has(tableNum);
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'category-chip';
-    btn.style.cssText = 'padding: 14px 10px; font-weight: 800; border-radius: 10px; text-align: center;';
-    btn.textContent = `🪑 طاولة ${tableNum}`;
+    btn.style.cssText = isBusyInitially
+      ? 'padding: 14px 10px; font-weight: 800; border-radius: 10px; text-align: center; opacity: 0.75;'
+      : 'padding: 14px 10px; font-weight: 800; border-radius: 10px; text-align: center;';
+    btn.textContent = isBusyInitially ? `🪑 طاولة ${tableNum} (مشغولة)` : `🪑 طاولة ${tableNum}`;
     btn.onclick = async () => {
       const currentOccupied = getOccupiedHallTables();
       try {
@@ -631,16 +624,22 @@ async function renderHallFreeTables() {
         });
       } catch (_) {}
 
-      if (currentOccupied.has(tableNum)) {
-        showToast(`⚠️ الطاولة #${tableNum} مشغولة حالياً`);
-        renderHallFreeTables();
+      let activeSession = null;
+      try {
+        activeSession = JSON.parse(localStorage.getItem('hall_my_table_session') || 'null');
+      } catch (_) {}
+
+      const isMyOwnTable = activeSession && Number(activeSession.table) === tableNum;
+      if (currentOccupied.has(tableNum) && !isMyOwnTable) {
+        alert('هذه الطاولة مفتوحة لزبون آخر');
+        showToast('هذه الطاولة مفتوحة لزبون آخر');
         return;
       }
 
       selectHallTable(tableNum);
     };
     grid.appendChild(btn);
-  });
+  }
 }
 
 function selectHallTable(tableNum) {

@@ -538,17 +538,49 @@ function renderHallFreeTables() {
   const occupied = getOccupiedHallTables();
   const freeTables = [];
 
-  if (mySession && mySession.table && occupied.has(Number(mySession.table))) {
+  let closedSignal = null;
+  try {
+    closedSignal = JSON.parse(localStorage.getItem('hall_table_closed_signal') || 'null');
+  } catch (e) {}
+
+  if (mySession && mySession.table) {
     const myTableNum = Number(mySession.table);
-    const myBtn = document.createElement('button');
-    myBtn.type = 'button';
-    myBtn.className = 'category-chip active';
-    myBtn.style.cssText = 'padding: 14px 10px; font-weight: 800; border-radius: 10px; text-align: center; grid-column: 1 / -1;';
-    myBtn.textContent = `➕ زيادة طلب على طاولتي (#${myTableNum})`;
-    myBtn.onclick = () => selectHallTable(myTableNum);
-    grid.appendChild(myBtn);
-  } else if (mySession) {
-    localStorage.removeItem('hall_my_table_session');
+    const wasClosedByAdmin = closedSignal && Number(closedSignal.table) === myTableNum && Number(closedSignal.at || 0) >= Number(mySession.openedAt || 0);
+
+    if (wasClosedByAdmin || !occupied.has(myTableNum)) {
+      localStorage.removeItem('hall_my_table_session');
+      mySession = null;
+    } else {
+      const myWrap = document.createElement('div');
+      myWrap.style.cssText = 'grid-column: 1 / -1; background:#eff6ff; border:1px solid #bfdbfe; border-radius:10px; padding:12px; margin-bottom:6px;';
+
+      let myOrders = [];
+      try {
+        myOrders = JSON.parse(localStorage.getItem(`hall_my_orders_${myTableNum}`) || '[]');
+      } catch (e) {}
+
+      const ordersSummaryHtml = myOrders.length
+        ? myOrders.map(ord => `
+            <div style="display:flex; justify-content:space-between; gap:8px; font-size:0.82rem; padding:6px 8px; background:#fff; border-radius:8px; margin-top:6px;">
+              <span>${escapeHtml((ord.items || []).map(i => `${i.name} ×${i.quantity}`).join('، '))}</span>
+              <strong style="color:var(--primary);">${formatCurrency(ord.total)}</strong>
+            </div>
+          `).join('')
+        : '<div style="font-size:0.82rem; color:var(--text-muted); margin-top:6px;">تم إرسال طلبك وجارٍ تجهيزه وتوجيه النادل.</div>';
+
+      myWrap.innerHTML = `
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+          <strong style="color:var(--primary);">📋 متابعة طلبات طاولتي (#${myTableNum})</strong>
+          <button type="button" class="category-chip active" id="hallAddMoreBtn" style="padding:6px 12px;">➕ زيادة طلب على طاولتي</button>
+        </div>
+        ${ordersSummaryHtml}
+      `;
+      grid.appendChild(myWrap);
+
+      setTimeout(() => {
+        document.getElementById('hallAddMoreBtn')?.addEventListener('click', () => selectHallTable(myTableNum));
+      }, 0);
+    }
   }
 
   for (let t = 1; t <= state.restaurantTablesCount; t++) {
@@ -732,10 +764,22 @@ async function submitHallOrder() {
     }).catch(() => {});
 
     const sessionToken = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
+    const nowTs = Date.now();
     localStorage.setItem('hall_my_table_session', JSON.stringify({
       table: Number(tableNum),
-      token: sessionToken
+      token: sessionToken,
+      openedAt: nowTs
     }));
+
+    try {
+      const existingList = JSON.parse(localStorage.getItem(`hall_my_orders_${Number(tableNum)}`) || '[]');
+      existingList.push({
+        items: chosenItems,
+        total,
+        at: nowTs
+      });
+      localStorage.setItem(`hall_my_orders_${Number(tableNum)}`, JSON.stringify(existingList));
+    } catch (e) {}
 
     markHallTableOccupied(tableNum);
     localStorage.setItem('hall_new_order_alert', JSON.stringify({

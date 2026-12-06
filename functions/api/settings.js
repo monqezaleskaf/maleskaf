@@ -24,7 +24,9 @@ const PUBLIC_ALLOWED_SETTINGS = [
   'watermark_type',
   'watermark_text',
   'watermark_image_url',
-  'watermark_opacity'
+  'watermark_opacity',
+  'restaurant_mode_enabled',
+  'restaurant_tables_count'
 ];
 
 export async function onRequest(context) {
@@ -203,6 +205,16 @@ export async function onRequest(context) {
 
         } else if (key === 'store_timezone') {
           value = String(updates[key] ?? '').trim();
+
+        } else if (key === 'restaurant_mode_enabled') {
+          value = String(updates[key]) === '1' ? '1' : '0';
+
+        } else if (key === 'restaurant_tables_count') {
+          const parsed = parseInt(updates[key], 10);
+          const safeCount = Number.isNaN(parsed)
+            ? 10
+            : Math.min(500, Math.max(1, parsed));
+          value = String(safeCount);
 
         } else {
           value = String(updates[key]);

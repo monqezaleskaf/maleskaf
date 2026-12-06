@@ -396,7 +396,10 @@
         </div>
 
         <div id="adminAddItemRow" style="display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:12px;">
-          <select id="adminHallProductSelect" style="flex:1; min-width:180px; padding:8px 10px; border:1px solid var(--border); border-radius:8px; background:#fff; font-family:inherit;"></select>
+          <select id="adminHallCategorySelect" style="min-width:150px; padding:8px 10px; border:1px solid var(--border); border-radius:8px; background:#fff; font-family:inherit;">
+            <option value="">كل الأقسام</option>
+          </select>
+          <select id="adminHallProductSelect" style="flex:1; min-width:200px; padding:8px 10px; border:1px solid var(--border); border-radius:8px; background:#fff; font-family:inherit;"></select>
           <input type="number" id="adminHallProductQty" min="1" value="1" style="width:75px; padding:8px; border:1px solid var(--border); border-radius:8px; background:#fff; font-family:inherit;">
           <button type="button" class="filter-pill-btn active" id="adminAddItemToTableBtn">➕ إضافة صنف للطاولة</button>
         </div>
@@ -728,25 +731,56 @@
       box.style.display = 'block';
       titleEl.textContent = `🪑 إدارة الطاولة #${selectedTableNumber}`;
 
+      const catSelect = document.getElementById('adminHallCategorySelect');
       if (selectEl) {
         try {
-          const res = await fetch('/api/products', { cache: 'no-store' });
+          const res = await fetch('/api/products', {
+            cache: 'no-store',
+            headers: adminPassword ? { 'X-Admin-Password': adminPassword } : {}
+          });
           const data = await res.json();
           const listProducts = Array.isArray(data)
             ? data
             : (Array.isArray(data?.products) ? data.products : (Array.isArray(data?.items) ? data.items : []));
 
-          if (listProducts.length > 0) {
-            selectEl.innerHTML = listProducts
-              .map(p => {
-                const pid = p.id ?? p.product_id ?? '';
-                const pname = p.name ?? p.title ?? '';
-                const pprice = Number(p.price ?? 0);
-                return `<option value="${escapeHtml(pid)}" data-name="${escapeHtml(pname)}" data-price="${pprice}">${escapeHtml(pname)} (${formatCurrency(pprice)})</option>`;
-              })
+          window._hallAdminProducts = listProducts;
+
+          if (catSelect) {
+            const categories = [...new Set(listProducts.map(p => String(p.category || '').trim()).filter(Boolean))];
+            const prevCat = catSelect.value;
+            catSelect.innerHTML = '<option value="">كل الأقسام</option>' + categories
+              .map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`)
               .join('');
-          } else {
-            selectEl.innerHTML = '<option value="">لا توجد أصناف متاحة</option>';
+            if (categories.includes(prevCat)) catSelect.value = prevCat;
+          }
+
+          const populateProductsByCategory = () => {
+            const chosenCat = catSelect ? catSelect.value : '';
+            const filteredProds = chosenCat
+              ? listProducts.filter(p => String(p.category || '').trim() === chosenCat)
+              : listProducts;
+
+            if (filteredProds.length > 0) {
+              selectEl.innerHTML = filteredProds
+                .map(p => {
+                  const pid = p.id ?? p.product_id ?? '';
+                  const pname = p.name ?? p.title ?? '';
+                  const pprice = Number(p.price ?? 0);
+                  const pcat = String(p.category || '').trim();
+                  const label = pcat
+                    ? `${pname} [${pcat}] — ${formatCurrency(pprice)}`
+                    : `${pname} — ${formatCurrency(pprice)}`;
+                  return `<option value="${escapeHtml(pid)}" data-name="${escapeHtml(pname)}" data-price="${pprice}">${escapeHtml(label)}</option>`;
+                })
+                .join('');
+            } else {
+              selectEl.innerHTML = '<option value="">لا توجد أصناف في هذا القسم</option>';
+            }
+          };
+
+          populateProductsByCategory();
+          if (catSelect) {
+            catSelect.onchange = populateProductsByCategory;
           }
         } catch (e) {
           selectEl.innerHTML = '<option value="">تعذر تحميل الأصناف</option>';

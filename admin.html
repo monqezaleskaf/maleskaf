@@ -383,22 +383,22 @@
           </div>
         </div>
         <div id="tablesGrid" class="tables-grid"></div>
+      </div>
 
-        <div id="tableActionBox" style="display:none; margin-top:14px; padding:14px; border:1px solid var(--border); border-radius:var(--radius-sm); background:#f8fafc;">
-          <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:10px;">
-            <strong id="selectedTableTitle" style="color:var(--primary); font-size:1rem;">الطاولة #—</strong>
-            <div style="display:flex; gap:8px; flex-wrap:wrap;">
-              <button type="button" class="filter-pill-btn active" id="adminOpenTableBtn">🔓 فتح الطاولة</button>
-              <button type="button" class="filter-pill-btn" id="adminPrintReceiptBtn">🧾 ريسيت الحساب</button>
-              <button type="button" class="filter-pill-btn" id="adminCloseTableBtn" style="background:#fee2e2; color:#991b1b; border-color:#fca5a5;">🔒 إغلاق الطاولة</button>
-            </div>
+      <div id="tableActionBox" style="display:none; margin-bottom:16px; padding:14px; border:2px solid var(--primary); border-radius:var(--radius); background:#fff; box-shadow:var(--shadow);">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:10px;">
+          <strong id="selectedTableTitle" style="color:var(--primary); font-size:1rem;">الطاولة #—</strong>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" class="filter-pill-btn active" id="adminOpenTableBtn">🔓 فتح الطاولة</button>
+            <button type="button" class="filter-pill-btn" id="adminPrintReceiptBtn">🧾 ريسيت الحساب</button>
+            <button type="button" class="filter-pill-btn" id="adminCloseTableBtn" style="background:#fee2e2; color:#991b1b; border-color:#fca5a5;">🔒 إغلاق الطاولة</button>
           </div>
+        </div>
 
-          <div id="adminAddItemRow" style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
-            <select id="adminHallProductSelect" style="flex:1; min-width:180px; padding:8px 10px; border:1px solid var(--border); border-radius:8px; background:#fff; font-family:inherit;"></select>
-            <input type="number" id="adminHallProductQty" min="1" value="1" style="width:75px; padding:8px; border:1px solid var(--border); border-radius:8px; background:#fff; font-family:inherit;">
-            <button type="button" class="filter-pill-btn active" id="adminAddItemToTableBtn">➕ إضافة صنف للطاولة</button>
-          </div>
+        <div id="adminAddItemRow" style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+          <select id="adminHallProductSelect" style="flex:1; min-width:180px; padding:8px 10px; border:1px solid var(--border); border-radius:8px; background:#fff; font-family:inherit;"></select>
+          <input type="number" id="adminHallProductQty" min="1" value="1" style="width:75px; padding:8px; border:1px solid var(--border); border-radius:8px; background:#fff; font-family:inherit;">
+          <button type="button" class="filter-pill-btn active" id="adminAddItemToTableBtn">➕ إضافة صنف للطاولة</button>
         </div>
       </div>
 
@@ -697,6 +697,7 @@
         tile.onclick = () => {
           selectedTableNumber = (selectedTableNumber === t) ? null : t;
           applySalesModeAndRender();
+          renderSelectedTableControls(latestLoadedOrders);
         };
         grid.appendChild(tile);
       }

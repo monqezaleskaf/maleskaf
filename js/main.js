@@ -742,10 +742,12 @@ function openHallModal() {
   if (!state.restaurantModeEnabled) return;
   const modal = document.getElementById('hallModal');
   if (!modal) return;
+  modal.style.zIndex = '1200';
   modal.classList.remove('hidden');
   document.body.classList.add('modal-open');
   renderHallFreeTables();
 }
+window.openHallModal = openHallModal;
 
 function closeHallModal() {
   const modal = document.getElementById('hallModal');

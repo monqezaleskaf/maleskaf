@@ -633,6 +633,7 @@ async function renderHallFreeTables() {
       if (currentOccupied.has(tableNum) && !isMyOwnTable) {
         alert('هذه الطاولة مفتوحة لزبون آخر');
         showToast('هذه الطاولة مفتوحة لزبون آخر');
+        renderHallFreeTables();
         return;
       }
 
@@ -646,6 +647,15 @@ function selectHallTable(tableNum) {
   state.hallSelectedTable = tableNum;
   state.hallSelectedCategory = null;
   state.hallQuantities = {};
+
+  markHallTableOccupied(tableNum);
+  try {
+    localStorage.setItem('hall_new_order_alert', JSON.stringify({
+      table: Number(tableNum),
+      pendingSelection: true,
+      at: Date.now()
+    }));
+  } catch (_) {}
 
   const tablesStep = document.getElementById('hallTablesStep');
   const menuStep = document.getElementById('hallMenuStep');
@@ -786,8 +796,39 @@ async function submitHallOrder() {
   const total = chosenItems.reduce((sum, it) => sum + it.price * it.quantity, 0);
   const tableNum = state.hallSelectedTable;
 
+  let activeSession = null;
+  try {
+    activeSession = JSON.parse(localStorage.getItem('hall_my_table_session') || 'null');
+  } catch (_) {}
+
+  const currentOccupied = getOccupiedHallTables();
+  try {
+    const res = await fetch(`${API_BASE}/orders?hall_occupied=1`, { cache: 'no-store' });
+    const data = await res.json().catch(() => null);
+    const rawList = Array.isArray(data?.occupied_tables)
+      ? data.occupied_tables
+      : (Array.isArray(data?.tables) ? data.tables : []);
+    rawList.forEach(t => {
+      const n = parseInt(t, 10);
+      if (!Number.isNaN(n)) currentOccupied.add(n);
+    });
+  } catch (_) {}
+
+  const isMyOwnTable = activeSession && Number(activeSession.table) === Number(tableNum);
+  if (currentOccupied.has(Number(tableNum)) && !isMyOwnTable) {
+    if (submitBtn) {
+      submitBtn.disabled = false;
+      submitBtn.textContent = '✅ إتمام الطلب';
+    }
+    alert('هذه الطاولة مفتوحة لزبون آخر');
+    showToast('هذه الطاولة مفتوحة لزبون آخر');
+    renderHallFreeTables();
+    return;
+  }
+
   try {
     await fetch(`${API_BASE}/orders`, {
+
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({

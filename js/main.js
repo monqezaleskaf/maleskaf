@@ -607,9 +607,9 @@ async function renderHallFreeTables() {
     btn.type = 'button';
     btn.className = 'category-chip';
     btn.style.cssText = isBusyInitially
-      ? 'padding: 14px 10px; font-weight: 800; border-radius: 10px; text-align: center; opacity: 0.75;'
+      ? 'padding: 14px 10px; font-weight: 800; border-radius: 10px; text-align: center; background: #f97316; color: #fff; border-color: #ea580c;'
       : 'padding: 14px 10px; font-weight: 800; border-radius: 10px; text-align: center;';
-    btn.textContent = isBusyInitially ? `🪑 طاولة ${tableNum} (مشغولة)` : `🪑 طاولة ${tableNum}`;
+    btn.textContent = `🪑 طاولة ${tableNum}`;
     btn.onclick = async () => {
       const currentOccupied = getOccupiedHallTables();
       try {

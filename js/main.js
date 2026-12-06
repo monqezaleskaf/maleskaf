@@ -39,6 +39,22 @@ async function loadStoreCurrency() {
     window.STORE_TIMEZONE = storeTimezone;
     localStorage.setItem('store_timezone', storeTimezone);
 
+    const restVal =
+      data?.settings?.restaurant_mode_enabled ??
+      data?.restaurant_mode_enabled ??
+      '0';
+    const nextRestaurantMode = String(restVal).trim() === '1';
+    state.restaurantModeEnabled = nextRestaurantMode;
+    window.RESTAURANT_MODE_ENABLED = nextRestaurantMode;
+    localStorage.setItem('restaurant_mode_enabled', nextRestaurantMode ? '1' : '0');
+
+    if (nextRestaurantMode) {
+      state.selectedBrand = null;
+    }
+
+    renderBrands();
+    renderCategories();
+
     if (state.products.length > 0) {
       renderProducts();
       if (typeof pmCurrentProduct !== 'undefined' && pmCurrentProduct) {
@@ -57,7 +73,8 @@ const state = {
   selectedBrand: null,   // null = كل الماركات
   selectedCategory: null,
   brands: [],
-  categories: []
+  categories: [],
+  restaurantModeEnabled: localStorage.getItem('restaurant_mode_enabled') === '1'
 };
 
 // ---------- DOM refs ----------
@@ -161,7 +178,7 @@ async function fetchProducts() {
 }
 
 function getAvailableCategories() {
-  const sourceProducts = state.selectedBrand
+  const sourceProducts = (!state.restaurantModeEnabled && state.selectedBrand)
     ? state.products.filter(p => p.brand === state.selectedBrand)
     : state.products;
 
@@ -175,6 +192,15 @@ function getAvailableCategories() {
 // 4) RENDER BRANDS
 // ============================================================
 function renderBrands() {
+  const brandSelector = document.getElementById('brandSelector');
+  if (state.restaurantModeEnabled) {
+    state.selectedBrand = null;
+    brandButtons.innerHTML = '';
+    if (brandSelector) brandSelector.classList.add('hidden');
+    return;
+  }
+
+  if (brandSelector) brandSelector.classList.remove('hidden');
   brandButtons.innerHTML = '';
 
   const isAllSelected = state.selectedBrand === null;
@@ -267,7 +293,7 @@ function applyFilters() {
     : '';
 
   state.filtered = state.products.filter(p => {
-    if (state.selectedBrand && p.brand !== state.selectedBrand) return false;
+    if (!state.restaurantModeEnabled && state.selectedBrand && p.brand !== state.selectedBrand) return false;
     if (state.selectedCategory && p.category !== state.selectedCategory) return false;
 
     if (q) {
@@ -518,7 +544,16 @@ function renderProductModal(p) {
   document.getElementById('pmName').textContent = p.name;
   const pmDesc = document.getElementById('pmDesc');
   if (p.description && p.description.trim() !== '') { pmDesc.textContent = p.description; pmDesc.style.display = 'block'; } else { pmDesc.style.display = 'none'; }
-  document.getElementById('pmBrand').textContent = p.brand || '';
+  const pmBrandEl = document.getElementById('pmBrand');
+  if (pmBrandEl) {
+    if (state.restaurantModeEnabled || !p.brand) {
+      pmBrandEl.textContent = '';
+      pmBrandEl.style.display = 'none';
+    } else {
+      pmBrandEl.textContent = p.brand;
+      pmBrandEl.style.display = '';
+    }
+  }
   document.getElementById('pmCategory').textContent = p.category || '';
   document.getElementById('pmPrice').textContent = formatCurrency(p.price);
   document.getElementById('pmStock').textContent = outOfStock ? 'نفد' : p.stock;
@@ -890,7 +925,7 @@ if (searchInput) {
       // بحث في الاسم أو الرقم
       state.filtered = state.products.filter(p => {
         // مراعاة فلتر الماركة والقسم الحالي
-        if (state.selectedBrand && p.brand !== state.selectedBrand) return false;
+        if (!state.restaurantModeEnabled && state.selectedBrand && p.brand !== state.selectedBrand) return false;
         if (state.selectedCategory && p.category !== state.selectedCategory) return false;
         
         const nameMatch = (p.name || '').toLowerCase().includes(q);

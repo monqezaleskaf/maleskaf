@@ -697,9 +697,10 @@
           <small>${isOccupied ? `مشغولة (${activeCount})` : 'فارغة'}</small>
         `;
         tile.onclick = () => {
-          selectedTableNumber = (selectedTableNumber === t) ? null : t;
+          selectedTableNumber = t;
           applySalesModeAndRender();
           renderSelectedTableControls(latestLoadedOrders);
+          document.getElementById('tableActionBox')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
         };
         grid.appendChild(tile);
       }
@@ -768,14 +769,16 @@
 
     document.getElementById('adminOpenTableBtn')?.addEventListener('click', () => {
       if (!selectedTableNumber) return;
+      const tNum = Number(selectedTableNumber);
       try {
         const localHall = JSON.parse(localStorage.getItem('hall_occupied_tables') || '[]');
         const set = new Set(Array.isArray(localHall) ? localHall.map(Number) : []);
-        set.add(Number(selectedTableNumber));
+        set.add(tNum);
         localStorage.setItem('hall_occupied_tables', JSON.stringify([...set]));
       } catch (e) {}
       renderTablesGrid(latestLoadedOrders);
-      alert(`🔓 تم فتح الطاولة #${selectedTableNumber}`);
+      renderSelectedTableControls(latestLoadedOrders);
+      alert(`🔓 الطاولة #${tNum} مفتوحة الآن وجاهزة لإضافة الطلبات أو تصفية الحساب`);
     });
 
     document.getElementById('adminAddItemToTableBtn')?.addEventListener('click', async () => {
@@ -857,14 +860,20 @@
         const localHall = JSON.parse(localStorage.getItem('hall_occupied_tables') || '[]');
         const cleaned = (Array.isArray(localHall) ? localHall : []).filter(n => Number(n) !== tNum);
         localStorage.setItem('hall_occupied_tables', JSON.stringify(cleaned));
+        localStorage.removeItem(`hall_my_orders_${tNum}`);
+
+        const currentAlert = JSON.parse(localStorage.getItem('hall_new_order_alert') || 'null');
+        if (currentAlert && Number(currentAlert.table) === tNum) {
+          localStorage.removeItem('hall_new_order_alert');
+        }
       } catch (e) {}
 
-      const pendingTableOrders = (latestLoadedOrders || []).filter(o => {
+      const tableOrdersToClose = (latestLoadedOrders || []).filter(o => {
         const info = detectOrderSalesChannel(o);
         return info.channel === 'hall' && Number(info.tableNumber) === tNum && o.status === 'pending';
       });
 
-      for (const ord of pendingTableOrders) {
+      for (const ord of tableOrdersToClose) {
         await fetch('/api/orders', {
           method: 'PATCH',
           headers: {
@@ -882,10 +891,10 @@
       }));
 
       selectedTableNumber = null;
+      checkHallOrderNotifications();
       renderSelectedTableControls(latestLoadedOrders);
       renderTablesGrid(latestLoadedOrders);
       alert(`🔒 تم إغلاق الطاولة #${tNum} وأصبحت فارغة`);
-      loadOrders();
     });
 
     document.querySelectorAll('.sales-mode-btn').forEach(btn => {

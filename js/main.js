@@ -538,17 +538,12 @@ function renderHallFreeTables() {
   const occupied = getOccupiedHallTables();
   const freeTables = [];
 
-  let closedSignal = null;
-  try {
-    closedSignal = JSON.parse(localStorage.getItem('hall_table_closed_signal') || 'null');
-  } catch (e) {}
-
   if (mySession && mySession.table) {
     const myTableNum = Number(mySession.table);
-    const wasClosedByAdmin = closedSignal && Number(closedSignal.table) === myTableNum && Number(closedSignal.at || 0) >= Number(mySession.openedAt || 0);
 
-    if (wasClosedByAdmin || !occupied.has(myTableNum)) {
+    if (!occupied.has(myTableNum)) {
       localStorage.removeItem('hall_my_table_session');
+      localStorage.removeItem(`hall_my_orders_${myTableNum}`);
       mySession = null;
     } else {
       const myWrap = document.createElement('div');

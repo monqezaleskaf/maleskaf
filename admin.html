@@ -734,14 +734,31 @@
       const catSelect = document.getElementById('adminHallCategorySelect');
       if (selectEl) {
         try {
-          const res = await fetch('/api/products', {
-            cache: 'no-store',
-            headers: adminPassword ? { 'X-Admin-Password': adminPassword } : {}
-          });
-          const data = await res.json();
-          const listProducts = Array.isArray(data)
-            ? data
-            : (Array.isArray(data?.products) ? data.products : (Array.isArray(data?.items) ? data.items : []));
+          let listProducts = Array.isArray(window.allProducts)
+            ? window.allProducts
+            : (Array.isArray(window.productsList) ? window.productsList : []);
+
+          if (!listProducts.length) {
+            const baseUrl = (typeof API_BASE === 'string' && API_BASE) ? API_BASE.replace(/\/+$/, '') : '/api';
+            const endpoints = [`${baseUrl}/products`, '/api/products'];
+            for (const url of endpoints) {
+              try {
+                const res = await fetch(url, {
+                  cache: 'no-store',
+                  headers: adminPassword ? { 'X-Admin-Password': adminPassword } : {}
+                });
+                if (!res.ok) continue;
+                const data = await res.json();
+                const parsed = Array.isArray(data)
+                  ? data
+                  : (Array.isArray(data?.products) ? data.products : (Array.isArray(data?.items) ? data.items : []));
+                if (parsed.length > 0) {
+                  listProducts = parsed;
+                  break;
+                }
+              } catch (_) {}
+            }
+          }
 
           window._hallAdminProducts = listProducts;
 

@@ -739,6 +739,24 @@
             : (Array.isArray(window.productsList) ? window.productsList : []);
 
           if (!listProducts.length) {
+            const domRows = [...document.querySelectorAll('#productsTableBody tr, table tbody tr')];
+            const fromDom = domRows.map((tr, idx) => {
+              const cells = [...tr.querySelectorAll('td')].map(td => td.textContent.trim());
+              if (cells.length < 3) return null;
+              const name = cells[1] || cells[0] || `صنف ${idx + 1}`;
+              const cat = cells.find(c => !/^\d+(\.\d+)?$/.test(c) && !c.includes('#') && c !== name && c.length < 40) || '';
+              const priceMatch = cells.join(' ').match(/(\d+(?:\.\d+)?)/);
+              const price = priceMatch ? Number(priceMatch[1]) : 0;
+              const idMatch = (cells[0] || '').match(/\d+/);
+              const id = idMatch ? Number(idMatch[0]) : (idx + 1);
+              return { id, name, category: cat, price };
+            }).filter(Boolean);
+            if (fromDom.length > 0) {
+              listProducts = fromDom;
+            }
+          }
+
+          if (!listProducts.length) {
             const baseUrl = (typeof API_BASE === 'string' && API_BASE) ? API_BASE.replace(/\/+$/, '') : '/api';
             const endpoints = [`${baseUrl}/products`, '/api/products'];
             for (const url of endpoints) {

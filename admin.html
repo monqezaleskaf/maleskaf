@@ -390,6 +390,7 @@
           <strong id="selectedTableTitle" style="color:var(--primary); font-size:1rem;">الطاولة #—</strong>
           <div style="display:flex; gap:8px; flex-wrap:wrap;">
             <button type="button" class="filter-pill-btn active" id="adminOpenTableBtn">🔓 فتح الطاولة</button>
+            <button type="button" class="filter-pill-btn" id="adminSaveTableBtn" style="background:#0284c7; color:#fff; border-color:#0284c7;">💾 حفظ تعديلات الطاولة</button>
             <button type="button" class="filter-pill-btn" id="adminPrintReceiptBtn">🧾 ريسيت الحساب</button>
             <button type="button" class="filter-pill-btn" id="adminCloseTableBtn" style="background:#fee2e2; color:#991b1b; border-color:#fca5a5;">🔒 إغلاق الطاولة</button>
           </div>
@@ -811,27 +812,100 @@
 
       const listEl = document.getElementById('selectedTableOrdersList');
       if (listEl) {
+        const tNum = Number(selectedTableNumber);
         const tableOrders = (orders || latestLoadedOrders || []).filter(o => {
           const info = detectOrderSalesChannel(o);
-          return info.channel === 'hall' && Number(info.tableNumber) === Number(selectedTableNumber) && o.status !== 'rejected';
+          return info.channel === 'hall' && Number(info.tableNumber) === tNum && o.status !== 'rejected';
         });
 
-        if (!tableOrders.length) {
-          listEl.innerHTML = '<div style="padding:10px; background:#f9fafb; border-radius:8px; color:var(--text-muted); font-size:0.88rem;">لا توجد طلبات مسجلة على هذه الطاولة حالياً. يمكنك فتح الطاولة أو إضافة صنف لها.</div>';
+        const draftKey = `hall_table_draft_items_${tNum}`;
+        let draftItems = [];
+        try {
+          const savedDraft = JSON.parse(localStorage.getItem(draftKey) || 'null');
+          if (Array.isArray(savedDraft)) {
+            draftItems = savedDraft;
+          }
+        } catch (e) {}
+
+        if (!draftItems.length && tableOrders.length) {
+          const mergedMap = new Map();
+          tableOrders.forEach(o => {
+            (o.items || []).forEach(it => {
+              const key = `${it.product_id || ''}__${it.name || ''}`;
+              const prev = mergedMap.get(key);
+              const qty = Number(it.quantity || 1);
+              const price = Number(it.price || 0);
+              if (prev) {
+                prev.quantity += qty;
+              } else {
+                mergedMap.set(key, {
+                  product_id: it.product_id || null,
+                  name: it.name || 'صنف',
+                  price,
+                  quantity: qty
+                });
+              }
+            });
+          });
+          draftItems = [...mergedMap.values()];
+        }
+
+        if (!draftItems.length) {
+          listEl.innerHTML = '<div style="padding:10px; background:#f9fafb; border-radius:8px; color:var(--text-muted); font-size:0.88rem;">لا توجد أصناف مسجلة على هذه الطاولة حالياً. يمكنك فتح الطاولة أو إضافة صنف لها.</div>';
         } else {
-          listEl.innerHTML = tableOrders.map(o => {
-            const itemsText = (o.items || []).map(it => `${escapeHtml(it.name)} × ${Number(it.quantity || 1)}`).join('، ');
-            const statusLabel = o.status === 'pending' ? '⏳ قيد الانتظار' : '✅ موافق عليه';
+          let tableTotal = 0;
+          const rowsHtml = draftItems.map((it, idx) => {
+            const qty = Math.max(1, Number(it.quantity || 1));
+            const price = Number(it.price || 0);
+            const sub = qty * price;
+            tableTotal += sub;
             return `
-              <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; padding:10px 12px; background:#f8fafc; border:1px solid var(--border); border-radius:8px;">
-                <div>
-                  <div style="font-weight:700; color:#0f172a;">طلب #${o.id} — ${statusLabel}</div>
-                  <div style="font-size:0.85rem; color:#475569; margin-top:2px;">${itemsText || 'بدون أصناف'}</div>
+              <div class="hall-table-item-row" data-idx="${idx}" data-price="${price}" data-name="${escapeHtml(it.name)}" data-pid="${escapeHtml(it.product_id || '')}" style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; padding:10px 12px; background:#f8fafc; border:1px solid var(--border); border-radius:8px;">
+                <div style="flex:1; min-width:140px;">
+                  <strong style="color:#0f172a;">${escapeHtml(it.name)}</strong>
+                  <div style="font-size:0.82rem; color:#475569;">سعر الإفرادي: ${formatCurrency(price)}</div>
                 </div>
-                <strong style="color:var(--primary);">${formatCurrency(o.total)}</strong>
+                <div style="display:flex; align-items:center; gap:8px;">
+                  <input type="number" class="hall-item-qty-input" min="1" value="${qty}" style="width:70px; padding:6px; border:1px solid var(--border); border-radius:6px; text-align:center; background:#fff; font-family:inherit;">
+                  <strong class="hall-item-sub" style="color:var(--primary); min-width:80px; text-align:left;">${formatCurrency(sub)}</strong>
+                  <button type="button" class="btn-delete-item hall-remove-item-btn" title="حذف الصنف">🗑️</button>
+                </div>
               </div>
             `;
           }).join('');
+
+          listEl.innerHTML = `
+            ${rowsHtml}
+            <div style="display:flex; justify-content:space-between; align-items:center; padding:10px 12px; background:#eff6ff; border:1px solid #bfdbfe; border-radius:8px; margin-top:4px;">
+              <strong>إجمالي حساب الطاولة #${tNum}</strong>
+              <strong id="hallTableGrandTotal" style="color:var(--primary); font-size:1.05rem;">${formatCurrency(tableTotal)}</strong>
+            </div>
+          `;
+
+          const recalcHallDraft = () => {
+            let sum = 0;
+            listEl.querySelectorAll('.hall-table-item-row').forEach(r => {
+              const p = Number(r.dataset.price || 0);
+              const q = Math.max(1, parseInt(r.querySelector('.hall-item-qty-input')?.value || '1', 10) || 1);
+              const lineTotal = p * q;
+              sum += lineTotal;
+              const subEl = r.querySelector('.hall-item-sub');
+              if (subEl) subEl.textContent = formatCurrency(lineTotal);
+            });
+            const totalEl = document.getElementById('hallTableGrandTotal');
+            if (totalEl) totalEl.textContent = formatCurrency(sum);
+          };
+
+          listEl.querySelectorAll('.hall-item-qty-input').forEach(inp => {
+            inp.addEventListener('input', recalcHallDraft);
+          });
+
+          listEl.querySelectorAll('.hall-remove-item-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+              btn.closest('.hall-table-item-row')?.remove();
+              recalcHallDraft();
+            });
+          });
         }
       }
     }
@@ -850,67 +924,101 @@
       alert(`🔓 الطاولة #${tNum} مفتوحة الآن وجاهزة لإضافة الطلبات أو تصفية الحساب`);
     });
 
-    document.getElementById('adminAddItemToTableBtn')?.addEventListener('click', async () => {
+    function collectCurrentHallTableDraft(tNum) {
+      const rows = [...document.querySelectorAll('#selectedTableOrdersList .hall-table-item-row')];
+      if (rows.length > 0) {
+        return rows.map(r => {
+          const qty = Math.max(1, parseInt(r.querySelector('.hall-item-qty-input')?.value || '1', 10) || 1);
+          const price = Number(r.dataset.price || 0);
+          return {
+            product_id: r.dataset.pid ? Number(r.dataset.pid) : null,
+            name: r.dataset.name || 'صنف',
+            price,
+            quantity: qty
+          };
+        });
+      }
+      try {
+        const saved = JSON.parse(localStorage.getItem(`hall_table_draft_items_${tNum}`) || '[]');
+        return Array.isArray(saved) ? saved : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function markHallTableOccupiedInStorage(tNum) {
+      try {
+        const localHall = JSON.parse(localStorage.getItem('hall_occupied_tables') || '[]');
+        const set = new Set(Array.isArray(localHall) ? localHall.map(Number) : []);
+        set.add(Number(tNum));
+        localStorage.setItem('hall_occupied_tables', JSON.stringify([...set]));
+      } catch (e) {}
+    }
+
+    document.getElementById('adminAddItemToTableBtn')?.addEventListener('click', () => {
       if (!selectedTableNumber) return;
+      const tNum = Number(selectedTableNumber);
       const selectEl = document.getElementById('adminHallProductSelect');
       const qtyInput = document.getElementById('adminHallProductQty');
       const opt = selectEl?.selectedOptions?.[0];
-      if (!opt) return;
+      if (!opt || !opt.value) return;
 
       const qty = Math.max(1, parseInt(qtyInput?.value || '1', 10) || 1);
       const price = Number(opt.dataset.price || 0);
       const name = opt.dataset.name || opt.textContent;
       const pid = Number(opt.value);
 
-      try {
-        const res = await fetch('/api/orders', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            customer_name: `طاولة #${selectedTableNumber}`,
-            customer_phone: 'صالة',
-            customer_address: `طاولة #${selectedTableNumber}`,
-            total: price * qty,
-            items: [{ product_id: pid, name, price, quantity: qty }]
-          })
-        });
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok || data.ok === false) {
-          alert('❌ تعذر إضافة الصنف للطاولة');
-          return;
-        }
-        alert(`➕ تمت إضافة ${qty} × ${name} إلى الطاولة #${selectedTableNumber}`);
-        loadOrders();
-      } catch (e) {
-        alert('❌ خطأ أثناء إضافة الصنف');
+      const items = collectCurrentHallTableDraft(tNum);
+      const existing = items.find(i => Number(i.product_id) === pid && i.name === name);
+      if (existing) {
+        existing.quantity = Number(existing.quantity || 0) + qty;
+      } else {
+        items.push({ product_id: pid, name, price, quantity: qty });
       }
+
+      localStorage.setItem(`hall_table_draft_items_${tNum}`, JSON.stringify(items));
+      markHallTableOccupiedInStorage(tNum);
+      if (qtyInput) qtyInput.value = '1';
+      renderTablesGrid(latestLoadedOrders);
+      renderSelectedTableControls(latestLoadedOrders);
+    });
+
+    document.getElementById('adminSaveTableBtn')?.addEventListener('click', () => {
+      if (!selectedTableNumber) return;
+      const tNum = Number(selectedTableNumber);
+      const items = collectCurrentHallTableDraft(tNum);
+      localStorage.setItem(`hall_table_draft_items_${tNum}`, JSON.stringify(items));
+      if (items.length > 0) {
+        markHallTableOccupiedInStorage(tNum);
+      }
+      renderTablesGrid(latestLoadedOrders);
+      renderSelectedTableControls(latestLoadedOrders);
+      alert(`💾 تم حفظ تعديلات الطاولة #${tNum} وبقيت الطاولة مفتوحة`);
     });
 
     document.getElementById('adminPrintReceiptBtn')?.addEventListener('click', () => {
       if (!selectedTableNumber) return;
-      const tableOrders = (latestLoadedOrders || []).filter(o => {
-        const info = detectOrderSalesChannel(o);
-        return info.channel === 'hall' && Number(info.tableNumber) === Number(selectedTableNumber) && o.status !== 'rejected';
-      });
+      const tNum = Number(selectedTableNumber);
+      const items = collectCurrentHallTableDraft(tNum);
 
-      const lines = [];
       let grandTotal = 0;
-      tableOrders.forEach(o => {
-        grandTotal += Number(o.total || 0);
-        (o.items || []).forEach(it => {
-          lines.push(`${it.name} × ${it.quantity} = ${formatCurrency(Number(it.price || 0) * Number(it.quantity || 1))}`);
-        });
+      const lines = items.map(it => {
+        const qty = Math.max(1, Number(it.quantity || 1));
+        const price = Number(it.price || 0);
+        const lineSum = qty * price;
+        grandTotal += lineSum;
+        return `<div>${escapeHtml(it.name)} × ${qty} = ${formatCurrency(lineSum)}</div>`;
       });
 
       const receiptWin = window.open('', '_blank', 'width=360,height=520');
       if (receiptWin) {
         receiptWin.document.write(`
-          <html dir="rtl"><head><title>ريسيت طاولة #${selectedTableNumber}</title>
+          <html dir="rtl"><head><title>ريسيت طاولة #${tNum}</title>
           <style>body{font-family:sans-serif;padding:16px;line-height:1.6;} hr{border:1px dashed #999;}</style></head>
           <body>
-            <h3 style="text-align:center;margin:0;">🧾 فاتورة / ريسيت طاولة #${selectedTableNumber}</h3>
+            <h3 style="text-align:center;margin:0;">🧾 فاتورة / ريسيت طاولة #${tNum}</h3>
             <hr>
-            ${lines.length ? lines.map(l => `<div>${l}</div>`).join('') : '<div>لا توجد أصناف مسجلة بعد</div>'}
+            ${lines.length ? lines.join('') : '<div>لا توجد أصناف مسجلة بعد</div>'}
             <hr>
             <strong>الإجمالي المستحق: ${formatCurrency(grandTotal)}</strong>
             <script>window.print();<\/script>
@@ -922,7 +1030,7 @@
 
     document.getElementById('adminCloseTableBtn')?.addEventListener('click', async () => {
       if (!selectedTableNumber) return;
-      if (!confirm(`هل تريد إغلاق الطاولة #${selectedTableNumber} وتفريغها؟`)) return;
+      if (!confirm(`هل تم استلام الحساب وتريد إغلاق الطاولة #${selectedTableNumber} وتفريغها؟`)) return;
 
       const tNum = Number(selectedTableNumber);
       try {
@@ -930,6 +1038,7 @@
         const cleaned = (Array.isArray(localHall) ? localHall : []).filter(n => Number(n) !== tNum);
         localStorage.setItem('hall_occupied_tables', JSON.stringify(cleaned));
         localStorage.removeItem(`hall_my_orders_${tNum}`);
+        localStorage.removeItem(`hall_table_draft_items_${tNum}`);
 
         const currentAlert = JSON.parse(localStorage.getItem('hall_new_order_alert') || 'null');
         if (currentAlert && Number(currentAlert.table) === tNum) {
@@ -963,7 +1072,7 @@
       checkHallOrderNotifications();
       renderSelectedTableControls(latestLoadedOrders);
       renderTablesGrid(latestLoadedOrders);
-      alert(`🔒 تم إغلاق الطاولة #${tNum} وأصبحت فارغة`);
+      alert(`🔒 تم استلام الحساب وإغلاق الطاولة #${tNum} وأصبحت فارغة`);
     });
 
     document.querySelectorAll('.sales-mode-btn').forEach(btn => {

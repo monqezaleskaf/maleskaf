@@ -326,7 +326,7 @@
   </div>
 
   <!-- ============ HALL DINE-IN MODAL ============ -->
-  <div class="modal-overlay hidden" id="hallModal" style="z-index: 260;">
+  <div class="modal-overlay hidden" id="hallModal" style="z-index: 1200;">
     <div class="modal-content" style="max-width: 640px; width: 95vw; max-height: 90vh; overflow-y: auto; text-align: right;">
       <button type="button" class="modal-close" id="closeHallModal">✕</button>
       <h3 style="color: var(--primary); margin-bottom: 10px;">🪑 طلب من الصالة</h3>
@@ -485,7 +485,16 @@
         localStorage.setItem('restaurant_mode_enabled', nextRestaurantMode ? '1' : '0');
         const hallNavTab = document.getElementById('hallNavTab');
         if (hallNavTab) {
-          hallNavTab.style.display = nextRestaurantMode ? '' : 'none';
+          hallNavTab.style.display = nextRestaurantMode ? 'flex' : 'none';
+          hallNavTab.onclick = (e) => {
+            e.preventDefault();
+            if (typeof window.openHallModal === 'function') {
+              window.openHallModal();
+            } else {
+              const m = document.getElementById('hallModal');
+              if (m) m.classList.remove('hidden');
+            }
+          };
         }
       } catch (error) {
         console.error('تعذر تحميل اسم المتجر:', error);

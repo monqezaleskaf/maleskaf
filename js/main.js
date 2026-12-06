@@ -516,7 +516,7 @@ function markHallTableOccupied(tableNumber) {
   localStorage.setItem('hall_occupied_tables', JSON.stringify([...occupied]));
 }
 
-function renderHallFreeTables() {
+async function renderHallFreeTables() {
   const grid = document.getElementById('hallFreeTablesGrid');
   const noFreeMsg = document.getElementById('hallNoFreeTablesMsg');
   const tablesStep = document.getElementById('hallTablesStep');
@@ -530,20 +530,38 @@ function renderHallFreeTables() {
   if (successBox) successBox.classList.add('hidden');
   if (hint) hint.textContent = 'اختر رقم طاولتك الفارغة للبدء باختيار الأقسام والأصناف.';
 
+  grid.innerHTML = '';
+
+  const occupied = getOccupiedHallTables();
+  const serverOccupiedTables = new Set();
+
+  try {
+    const res = await fetch(`${API_BASE}/orders?hall_occupied=1`, { cache: 'no-store' });
+    const data = await res.json().catch(() => null);
+    const rawList = Array.isArray(data?.occupied_tables)
+      ? data.occupied_tables
+      : (Array.isArray(data?.tables) ? data.tables : []);
+    rawList.forEach(t => {
+      const num = parseInt(t, 10);
+      if (!Number.isNaN(num) && num >= 1) {
+        serverOccupiedTables.add(num);
+        occupied.add(num);
+      }
+    });
+  } catch (_) {}
+
   let mySession = null;
   try {
     mySession = JSON.parse(localStorage.getItem('hall_my_table_session') || 'null');
   } catch (e) {}
 
-  const occupied = getOccupiedHallTables();
-  const freeTables = [];
-
   if (mySession && mySession.table) {
     const myTableNum = Number(mySession.table);
     const maxAgeMs = 4 * 60 * 60 * 1000;
     const isExpired = !mySession.openedAt || (Date.now() - Number(mySession.openedAt)) > maxAgeMs;
+    const isClosedByAdmin = !occupied.has(myTableNum) && !serverOccupiedTables.has(myTableNum);
 
-    if (isExpired || !occupied.has(myTableNum)) {
+    if (isExpired || isClosedByAdmin) {
       localStorage.removeItem('hall_my_table_session');
       localStorage.removeItem(`hall_my_orders_${myTableNum}`);
       localStorage.removeItem(`hall_table_draft_items_${myTableNum}`);
@@ -581,11 +599,11 @@ function renderHallFreeTables() {
     }
   }
 
+  const freeTables = [];
   for (let t = 1; t <= state.restaurantTablesCount; t++) {
     if (!occupied.has(t)) freeTables.push(t);
   }
 
-  grid.innerHTML = '';
   if (freeTables.length === 0) {
     if (noFreeMsg) noFreeMsg.classList.remove('hidden');
     return;
@@ -599,7 +617,28 @@ function renderHallFreeTables() {
     btn.className = 'category-chip';
     btn.style.cssText = 'padding: 14px 10px; font-weight: 800; border-radius: 10px; text-align: center;';
     btn.textContent = `🪑 طاولة ${tableNum}`;
-    btn.onclick = () => selectHallTable(tableNum);
+    btn.onclick = async () => {
+      const currentOccupied = getOccupiedHallTables();
+      try {
+        const res = await fetch(`${API_BASE}/orders?hall_occupied=1`, { cache: 'no-store' });
+        const data = await res.json().catch(() => null);
+        const rawList = Array.isArray(data?.occupied_tables)
+          ? data.occupied_tables
+          : (Array.isArray(data?.tables) ? data.tables : []);
+        rawList.forEach(t => {
+          const n = parseInt(t, 10);
+          if (!Number.isNaN(n)) currentOccupied.add(n);
+        });
+      } catch (_) {}
+
+      if (currentOccupied.has(tableNum)) {
+        showToast(`⚠️ الطاولة #${tableNum} مشغولة حالياً`);
+        renderHallFreeTables();
+        return;
+      }
+
+      selectHallTable(tableNum);
+    };
     grid.appendChild(btn);
   });
 }

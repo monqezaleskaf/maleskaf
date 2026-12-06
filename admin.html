@@ -676,10 +676,23 @@
 
       const activeOrdersByTable = new Map();
       (orders || []).forEach(o => {
-        if (o.status !== 'pending') return;
+        if (o.status === 'rejected') return;
         const info = detectOrderSalesChannel(o);
         if (info.channel === 'hall' && info.tableNumber) {
-          activeOrdersByTable.set(info.tableNumber, (activeOrdersByTable.get(info.tableNumber) || 0) + 1);
+          const tNum = Number(info.tableNumber);
+          let hasDraft = false;
+          try {
+            const draft = JSON.parse(localStorage.getItem(`hall_table_draft_items_${tNum}`) || 'null');
+            hasDraft = Array.isArray(draft) && draft.length > 0;
+          } catch (e) {}
+          let isOccupiedLocal = false;
+          try {
+            const localHall = JSON.parse(localStorage.getItem('hall_occupied_tables') || '[]');
+            isOccupiedLocal = Array.isArray(localHall) && localHall.map(Number).includes(tNum);
+          } catch (e) {}
+          if (o.status === 'pending' || hasDraft || isOccupiedLocal) {
+            activeOrdersByTable.set(tNum, (activeOrdersByTable.get(tNum) || 0) + 1);
+          }
         }
       });
 
@@ -1156,8 +1169,15 @@
       card.className = 'order-card';
 
       const dateStr = formatStoreDateTime(o.created_at);
+      const channelInfo = detectOrderSalesChannel(o);
+      const isHallOrder = channelInfo.channel === 'hall';
       const isPending = o.status === 'pending';
-      const statusLabels = { pending: 'الطلبات المعلقة', approved: 'الطلبات التي تمت الموافقة عليها', rejected: 'الطلبات المرفوضة' };
+      const canApproveOrReject = isPending && !isHallOrder;
+      const statusLabels = {
+        pending: isHallOrder ? 'طلب صالة (مفتوح على الطاولة)' : 'الطلبات المعلقة',
+        approved: 'الطلبات التي تمت الموافقة عليها',
+        rejected: 'الطلبات المرفوضة'
+      };
 
       let itemsHtml = '';
       o.items.forEach(it => {
@@ -1193,7 +1213,7 @@
         </div>
         <div class="order-body">${itemsHtml}</div>
         <div class="order-actions">
-          ${isPending ? `
+          ${canApproveOrReject ? `
             <button type="button" class="btn-save-order">💾 حفظ الفاتورة</button>
             <button type="button" class="btn-approve">✅ موافقة (خصم المخزون)</button>
             <button type="button" class="btn-reject">❌ رفض</button>
@@ -1205,7 +1225,7 @@
 
       card.querySelector('.btn-print-order').onclick = () => printSingleOrder(o);
 
-      if (isPending) {
+      if (canApproveOrReject) {
         card.querySelector('.btn-save-order').onclick = () => saveOrderChanges(o, card);
         card.querySelector('.btn-approve').onclick = () => approveOrder(o, card);
         card.querySelector('.btn-reject').onclick = () => rejectOrder(o);
@@ -1346,12 +1366,9 @@
         const data = await res.json();
         if (!data.ok) throw new Error(data.error);
         if (hallInfo.channel === 'hall' && hallInfo.tableNumber) {
-          try {
-            const localHall = JSON.parse(localStorage.getItem('hall_occupied_tables') || '[]');
-            const updatedHall = (Array.isArray(localHall) ? localHall : []).filter(n => parseInt(n, 10) !== hallInfo.tableNumber);
-            localStorage.setItem('hall_occupied_tables', JSON.stringify(updatedHall));
-          } catch (e) {}
-          alert(`✅ تمت الموافقة على طلب الطاولة #${hallInfo.tableNumber} — تم إشعار النادل لتوصيل الطلب للطاولة.`);
+          markHallTableOccupiedInStorage(hallInfo.tableNumber);
+          selectedTableNumber = Number(hallInfo.tableNumber);
+          alert(`✅ تمت الموافقة على طلب الطاولة #${hallInfo.tableNumber} وخصم المخزون — بقيت الطاولة مشغولة للمراجعة والريسيت والإغلاق اليدوي.`);
         } else {
           alert('✅ تمت الموافقة بنجاح');
         }

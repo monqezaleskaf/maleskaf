@@ -621,6 +621,33 @@ html, body {
     </button>
   </div>
 
+  <!-- وضع المطعم والكافيه -->
+  <div class="card">
+    <h2>🍽️ وضع المطعم والكافيه</h2>
+
+    <div class="field">
+      <label style="display:flex;align-items:center;gap:8px;cursor:pointer;">
+        <input type="checkbox" id="restaurant_mode_enabled" style="width:auto;">
+        تفعيل وضع المطعم والكافيه (إدارة الصالة والطاولات داخل المبيعات مع بقاء طلبات البيت والواجهات الخارجية)
+      </label>
+      <small class="help-text">
+        عند التفعيل يظهر قسم الطاولات والبيع السريع والتوصيل داخل المبيعات، بينما تبقى الصفحات الخارجية للزبون (الرئيسية، العروض، جديدنا) وطلبات المنزل متاحة.
+      </small>
+    </div>
+
+    <div class="field" id="restaurantTablesField">
+      <label for="restaurant_tables_count">عدد طاولات الصالة</label>
+      <input type="number" id="restaurant_tables_count" min="1" max="500" value="10" style="direction:ltr;text-align:center;">
+      <small class="help-text">
+        يمكنك تعديل عدد الطاولات في أي وقت حسب عدد طاولات المطعم أو الكافيه الفعلي.
+      </small>
+    </div>
+
+    <button class="btn btn-success" id="saveRestaurantModeBtn">
+      💾 حفظ إعدادات المطعم والكافيه
+    </button>
+  </div>
+
   <!-- توقيت المتجر -->
   <div class="card">
     <h2>🕒 منطقة التوقيت والساعة</h2>
@@ -1653,6 +1680,15 @@ async function loadSettings() {
     window.STORE_TIMEZONE = loadedTimezone;
     localStorage.setItem("store_timezone", loadedTimezone);
 
+    const loadedRestaurantMode = String(settings.restaurant_mode_enabled ?? "0").trim() === "1";
+    window.RESTAURANT_MODE_ENABLED = loadedRestaurantMode;
+    localStorage.setItem("restaurant_mode_enabled", loadedRestaurantMode ? "1" : "0");
+
+    const loadedTablesCount = Math.max(1, parseInt(settings.restaurant_tables_count || "10", 10) || 10);
+    window.RESTAURANT_TABLES_COUNT = loadedTablesCount;
+    localStorage.setItem("restaurant_tables_count", String(loadedTablesCount));
+    syncRestaurantModeFields();
+
     syncCurrencyPresetFromInput();
     syncTimezonePresetFromInput();
 
@@ -1947,6 +1983,57 @@ $("#saveTimezoneBtn").onclick = async () => {
     toast("تم حفظ منطقة التوقيت بنجاح");
   } catch (error) {
     toast("فشل حفظ منطقة التوقيت: " + error.message, "error");
+  } finally {
+    button.disabled = false;
+  }
+};
+
+// ---------- Restaurant / Café Mode ----------
+function syncRestaurantModeFields() {
+  const enabled = Boolean($("#restaurant_mode_enabled")?.checked);
+  const tablesField = $("#restaurantTablesField");
+  if (tablesField) {
+    tablesField.style.opacity = enabled ? "1" : "0.6";
+  }
+}
+
+$("#restaurant_mode_enabled")?.addEventListener("change", syncRestaurantModeFields);
+
+$("#saveRestaurantModeBtn").onclick = async () => {
+  const button = $("#saveRestaurantModeBtn");
+  const enabled = $("#restaurant_mode_enabled")?.checked ? "1" : "0";
+  const rawTables = parseInt($("#restaurant_tables_count")?.value || "10", 10);
+  const tablesCount = String(Math.min(500, Math.max(1, Number.isNaN(rawTables) ? 10 : rawTables)));
+
+  if ($("#restaurant_tables_count")) {
+    $("#restaurant_tables_count").value = tablesCount;
+  }
+
+  button.disabled = true;
+
+  try {
+    const response = await fetch(`${API}/settings`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-Admin-Password": ADMIN_PASS
+      },
+      body: JSON.stringify({
+        settings: {
+          restaurant_mode_enabled: enabled,
+          restaurant_tables_count: tablesCount
+        }
+      })
+    });
+
+    await readResponse(response);
+    window.RESTAURANT_MODE_ENABLED = enabled === "1";
+    window.RESTAURANT_TABLES_COUNT = parseInt(tablesCount, 10);
+    localStorage.setItem("restaurant_mode_enabled", enabled);
+    localStorage.setItem("restaurant_tables_count", tablesCount);
+    toast("تم حفظ إعدادات وضع المطعم والكافيه بنجاح");
+  } catch (error) {
+    toast("فشل حفظ إعدادات المطعم والكافيه: " + error.message, "error");
   } finally {
     button.disabled = false;
   }

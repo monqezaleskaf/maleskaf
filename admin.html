@@ -352,6 +352,14 @@
     </div>
 
     <section id="ordersSection">
+      <div id="hallAlertBanner" style="display:none; background:#fffbeb; border:1px solid #f59e0b; color:#92400e; padding:12px 14px; border-radius:var(--radius); margin-bottom:14px; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; font-weight:700;">
+        <span id="hallAlertText">🔔 يوجد طلب جديد من الصالة</span>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button type="button" class="filter-pill-btn active" id="openHallFromAlertBtn">🪑 عرض الطاولة والطلب</button>
+          <button type="button" class="filter-pill-btn" id="dismissHallAlertBtn">إخفاء الإشعار</button>
+        </div>
+      </div>
+
       <div id="salesHubBar" class="sales-hub-bar">
         <strong style="color: var(--primary); font-size: 0.95rem;">🍽️ وضع المطعم والكافيه — المبيعات:</strong>
         <div class="sales-hub-tabs">
@@ -642,6 +650,18 @@
         }
       });
 
+      try {
+        const localHall = JSON.parse(localStorage.getItem('hall_occupied_tables') || '[]');
+        if (Array.isArray(localHall)) {
+          localHall.forEach(t => {
+            const n = parseInt(t, 10);
+            if (!Number.isNaN(n) && n >= 1 && !activeOrdersByTable.has(n)) {
+              activeOrdersByTable.set(n, 1);
+            }
+          });
+        }
+      } catch (e) {}
+
       let occupiedCount = 0;
       grid.innerHTML = '';
 
@@ -925,7 +945,11 @@
       const originalItemIds = o.items.map(it => it.id);
       const deletedIds = originalItemIds.filter(id => !currentItemIds.includes(id));
 
-      if (!confirm(`هل أنت متأكد من الموافقة على الطلب #${o.id}؟\nسيتم خصم الكميات من المخزون.`)) return;
+      const hallInfo = detectOrderSalesChannel(o);
+      const confirmMsg = (hallInfo.channel === 'hall' && hallInfo.tableNumber)
+        ? `هل أنت متأكد من الموافقة على طلب الطاولة #${hallInfo.tableNumber} (طلب #${o.id}) وتوجيه النادل لتقديم الطلب؟`
+        : `هل أنت متأكد من الموافقة على الطلب #${o.id}؟\nسيتم خصم الكميات من المخزون.`;
+      if (!confirm(confirmMsg)) return;
 
       try {
         const res = await fetch('/api/admin', {
@@ -938,7 +962,16 @@
         });
         const data = await res.json();
         if (!data.ok) throw new Error(data.error);
-        alert('✅ تمت الموافقة بنجاح');
+        if (hallInfo.channel === 'hall' && hallInfo.tableNumber) {
+          try {
+            const localHall = JSON.parse(localStorage.getItem('hall_occupied_tables') || '[]');
+            const updatedHall = (Array.isArray(localHall) ? localHall : []).filter(n => parseInt(n, 10) !== hallInfo.tableNumber);
+            localStorage.setItem('hall_occupied_tables', JSON.stringify(updatedHall));
+          } catch (e) {}
+          alert(`✅ تمت الموافقة على طلب الطاولة #${hallInfo.tableNumber} — تم إشعار النادل لتوصيل الطلب للطاولة.`);
+        } else {
+          alert('✅ تمت الموافقة بنجاح');
+        }
         loadOrders();
       } catch (e) {
         alert('❌ ' + e.message);
@@ -982,8 +1015,61 @@
       };
     }
 
+    function checkHallOrderNotifications() {
+      const banner = document.getElementById('hallAlertBanner');
+      const alertText = document.getElementById('hallAlertText');
+      if (!banner || !alertText || !restaurantModeEnabled) {
+        if (banner) banner.style.display = 'none';
+        return;
+      }
+
+      let alertData = null;
+      try {
+        alertData = JSON.parse(localStorage.getItem('hall_new_order_alert') || 'null');
+      } catch (e) {}
+
+      if (alertData && alertData.table) {
+        alertText.textContent = `🔔 إشعار جديد: تم فتح الطاولة #${alertData.table} من زبون وطلب أصناف بقيمة ${formatCurrency(alertData.total)}`;
+        banner.style.display = 'flex';
+      } else {
+        banner.style.display = 'none';
+      }
+    }
+
+    document.getElementById('openHallFromAlertBtn')?.addEventListener('click', () => {
+      let alertData = null;
+      try {
+        alertData = JSON.parse(localStorage.getItem('hall_new_order_alert') || 'null');
+      } catch (e) {}
+
+      currentSalesMode = 'hall';
+      selectedTableNumber = alertData?.table ? parseInt(alertData.table, 10) : null;
+      document.querySelectorAll('.sales-mode-btn').forEach(b => {
+        b.classList.toggle('active', b.dataset.salesMode === 'hall');
+      });
+      syncSalesHubVisibility();
+      applySalesModeAndRender();
+    });
+
+    document.getElementById('dismissHallAlertBtn')?.addEventListener('click', () => {
+      localStorage.removeItem('hall_new_order_alert');
+      checkHallOrderNotifications();
+    });
+
+    window.addEventListener('storage', (e) => {
+      if (e.key === 'hall_new_order_alert' || e.key === 'hall_occupied_tables') {
+        if (adminPassword && adminView.style.display !== 'none') {
+          checkHallOrderNotifications();
+          loadOrders();
+        }
+      }
+    });
+
     // ---------- INIT ----------
-    if (adminPassword) showAdmin();
+    if (adminPassword) {
+      showAdmin();
+      checkHallOrderNotifications();
+    }
   </script>
 
   <script src="/js/brand-palette.js"></script>

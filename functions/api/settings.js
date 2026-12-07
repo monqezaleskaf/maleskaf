@@ -24,7 +24,8 @@ const PUBLIC_ALLOWED_SETTINGS = [
   'watermark_type',
   'watermark_text',
   'watermark_image_url',
-  'watermark_opacity'
+  'watermark_opacity',
+  'restaurant_mode_enabled'
 ];
 
 export async function onRequest(context) {
@@ -175,7 +176,7 @@ export async function onRequest(context) {
             );
           }
 
-        } else if (key === 'watermark_enabled') {
+        } else if (key === 'watermark_enabled' || key === 'restaurant_mode_enabled') {
           value = String(updates[key]) === '1' ? '1' : '0';
 
         } else if (key === 'watermark_type') {

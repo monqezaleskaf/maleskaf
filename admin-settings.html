@@ -1672,10 +1672,14 @@ async function loadSettings() {
     window.STORE_TIMEZONE = loadedTimezone;
     localStorage.setItem("store_timezone", loadedTimezone);
 
+    const hasServerSetting = Object.prototype.hasOwnProperty.call(settings, "restaurant_mode_enabled");
+    const serverVal = String(settings.restaurant_mode_enabled ?? "").trim();
     const savedCafeteriaPref = localStorage.getItem("cafeteria_mode_enabled");
-    const cafeteriaEnabled = savedCafeteriaPref !== null
-      ? savedCafeteriaPref === "1"
-      : String(settings.restaurant_mode_enabled ?? "0").trim() === "1";
+
+    const cafeteriaEnabled = hasServerSetting && serverVal !== ""
+      ? serverVal === "1"
+      : (savedCafeteriaPref === "1");
+
     const cafeteriaToggle = $("#restaurant_mode_enabled");
     if (cafeteriaToggle) {
       cafeteriaToggle.checked = cafeteriaEnabled;
@@ -2075,6 +2079,8 @@ $("#saveCafeteriaModeBtn").onclick = async () => {
   const value = enabled ? "1" : "0";
 
   button.disabled = true;
+  localStorage.setItem("cafeteria_mode_enabled", value);
+  window.RESTAURANT_MODE_ENABLED = enabled;
 
   try {
     const response = await fetch(`${API}/settings`, {
@@ -2091,11 +2097,10 @@ $("#saveCafeteriaModeBtn").onclick = async () => {
     });
 
     await readResponse(response);
-    localStorage.setItem("cafeteria_mode_enabled", value);
-    window.RESTAURANT_MODE_ENABLED = enabled;
     toast(enabled ? "تم تفعيل وضع الكافتيريا" : "تم تعطيل وضع الكافتيريا");
   } catch (error) {
-    toast("فشل حفظ وضع الكافتيريا: " + error.message, "error");
+    console.error("Save cafeteria mode error:", error);
+    toast("تم الحفظ محلياً، لكن فشل حفظه على السيرفر: " + error.message, "error");
   } finally {
     button.disabled = false;
   }

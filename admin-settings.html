@@ -717,25 +717,6 @@ html, body {
     </button>
   </div>
 
-  <!-- وضع الكافتيريا -->
-  <div class="card">
-    <h2>🍽️ وضع الكافتيريا</h2>
-
-    <div class="field">
-      <label style="display:flex;align-items:center;gap:8px;cursor:pointer;">
-        <input type="checkbox" id="restaurant_mode_enabled" style="width:auto;">
-        تفعيل وضع الكافتيريا (نظام الطاولات والصالة)
-      </label>
-      <small class="help-text">
-        عند التفعيل يُتاح تشغيل نظام الطاولات والصالة، وعند التعطيل يبقى المتجر في وضع المعرض فقط.
-      </small>
-    </div>
-
-    <button class="btn btn-success" id="saveCafeteriaModeBtn">
-      💾 حفظ وضع الكافتيريا
-    </button>
-  </div>
-
   <!-- العلامة المائية -->
   <div class="card">
     <h2>💧 العلامة المائية</h2>
@@ -1672,21 +1653,6 @@ async function loadSettings() {
     window.STORE_TIMEZONE = loadedTimezone;
     localStorage.setItem("store_timezone", loadedTimezone);
 
-    const hasServerSetting = Object.prototype.hasOwnProperty.call(settings, "restaurant_mode_enabled");
-    const serverVal = String(settings.restaurant_mode_enabled ?? "").trim();
-    const savedCafeteriaPref = localStorage.getItem("cafeteria_mode_enabled");
-
-    const cafeteriaEnabled = hasServerSetting && serverVal !== ""
-      ? serverVal === "1"
-      : (savedCafeteriaPref === "1");
-
-    const cafeteriaToggle = $("#restaurant_mode_enabled");
-    if (cafeteriaToggle) {
-      cafeteriaToggle.checked = cafeteriaEnabled;
-    }
-    localStorage.setItem("cafeteria_mode_enabled", cafeteriaEnabled ? "1" : "0");
-    window.RESTAURANT_MODE_ENABLED = cafeteriaEnabled;
-
     syncCurrencyPresetFromInput();
     syncTimezonePresetFromInput();
 
@@ -2067,40 +2033,6 @@ $("#saveCommunityWhatsappBtn").onclick = async () => {
     toast("تم حفظ إعدادات مجتمع واتساب بنجاح");
   } catch (error) {
     toast("فشل حفظ إعدادات المجتمع: " + error.message, "error");
-  } finally {
-    button.disabled = false;
-  }
-};
-
-// ---------- Save Cafeteria Mode ----------
-$("#saveCafeteriaModeBtn").onclick = async () => {
-  const button = $("#saveCafeteriaModeBtn");
-  const enabled = Boolean($("#restaurant_mode_enabled")?.checked);
-  const value = enabled ? "1" : "0";
-
-  button.disabled = true;
-  localStorage.setItem("cafeteria_mode_enabled", value);
-  window.RESTAURANT_MODE_ENABLED = enabled;
-
-  try {
-    const response = await fetch(`${API}/settings`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "X-Admin-Password": ADMIN_PASS
-      },
-      body: JSON.stringify({
-        settings: {
-          restaurant_mode_enabled: value
-        }
-      })
-    });
-
-    await readResponse(response);
-    toast(enabled ? "تم تفعيل وضع الكافتيريا" : "تم تعطيل وضع الكافتيريا");
-  } catch (error) {
-    console.error("Save cafeteria mode error:", error);
-    toast("تم الحفظ محلياً، لكن فشل حفظه على السيرفر: " + error.message, "error");
   } finally {
     button.disabled = false;
   }

@@ -50,7 +50,9 @@ async function loadStoreCurrency() {
 
     localStorage.setItem('cafeteria_mode_enabled', cafeEnabled ? '1' : '0');
     window.RESTAURANT_MODE_ENABLED = cafeEnabled;
-    state.restaurantModeEnabled = cafeEnabled;
+    if (typeof state === 'object' && state !== null) {
+      state.restaurantModeEnabled = cafeEnabled;
+    }
 
     if (state.products.length > 0) {
       renderProducts();

@@ -39,6 +39,19 @@ async function loadStoreCurrency() {
     window.STORE_TIMEZONE = storeTimezone;
     localStorage.setItem('store_timezone', storeTimezone);
 
+    const serverCafeVal =
+      data?.settings?.restaurant_mode_enabled ??
+      data?.restaurant_mode_enabled ??
+      '';
+    const localCafeVal = localStorage.getItem('cafeteria_mode_enabled');
+    const cafeEnabled = String(serverCafeVal).trim() !== ''
+      ? String(serverCafeVal).trim() === '1'
+      : localCafeVal === '1';
+
+    localStorage.setItem('cafeteria_mode_enabled', cafeEnabled ? '1' : '0');
+    window.RESTAURANT_MODE_ENABLED = cafeEnabled;
+    state.restaurantModeEnabled = cafeEnabled;
+
     if (state.products.length > 0) {
       renderProducts();
       if (typeof pmCurrentProduct !== 'undefined' && pmCurrentProduct) {

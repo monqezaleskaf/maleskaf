@@ -221,104 +221,6 @@
       font-size: 1.1rem;
       font-weight: 800;
     }
-
-    .sales-hub-bar {
-      display: none;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      flex-wrap: wrap;
-      background: #fff;
-      padding: 12px 14px;
-      border-radius: var(--radius);
-      box-shadow: var(--shadow);
-      margin-bottom: 16px;
-      border-right: 4px solid var(--primary);
-    }
-    .sales-hub-bar.active {
-      display: flex;
-    }
-    .sales-hub-tabs {
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-    .sales-mode-btn {
-      padding: 8px 16px;
-      border-radius: var(--radius-sm);
-      background: #f8fafc;
-      border: 2px solid var(--border);
-      font-weight: 700;
-      font-size: 0.9rem;
-      cursor: pointer;
-      color: #0f172a;
-    }
-    .sales-mode-btn.active {
-      background: var(--primary);
-      color: #fff;
-      border-color: var(--primary);
-    }
-
-    .tables-panel {
-      display: none;
-      background: #fff;
-      padding: 16px;
-      border-radius: var(--radius);
-      box-shadow: var(--shadow);
-      margin-bottom: 16px;
-    }
-    .tables-panel.active {
-      display: block;
-    }
-    .tables-panel-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      flex-wrap: wrap;
-      margin-bottom: 14px;
-    }
-    .tables-legend {
-      display: flex;
-      gap: 12px;
-      flex-wrap: wrap;
-      font-size: 0.85rem;
-      font-weight: 700;
-    }
-    .tables-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(115px, 1fr));
-      gap: 10px;
-    }
-    .table-tile {
-      border: 2px solid #cbd5e1;
-      border-radius: var(--radius-sm);
-      padding: 12px 8px;
-      text-align: center;
-      cursor: pointer;
-      background: #f0fdf4;
-      color: #166534;
-      font-weight: 800;
-      transition: 0.15s;
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-    }
-    .table-tile:hover {
-      transform: translateY(-2px);
-    }
-    .table-tile.occupied {
-      background: #fff7ed;
-      border-color: #fb923c;
-      color: #9a3412;
-    }
-    .table-tile.selected {
-      outline: 3px solid var(--primary);
-    }
-    .table-tile small {
-      font-size: 0.75rem;
-      font-weight: 600;
-    }
   </style>
 </head>
 <body>
@@ -352,62 +254,6 @@
     </div>
 
     <section id="ordersSection">
-      <div id="hallAlertBanner" style="display:none; background:#fffbeb; border:1px solid #f59e0b; color:#92400e; padding:12px 14px; border-radius:var(--radius); margin-bottom:14px; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; font-weight:700;">
-        <span id="hallAlertText">🔔 يوجد طلب جديد من الصالة</span>
-        <div style="display:flex; gap:8px; flex-wrap:wrap;">
-          <button type="button" class="filter-pill-btn active" id="openHallFromAlertBtn">🪑 عرض الطاولة والطلب</button>
-          <button type="button" class="filter-pill-btn" id="dismissHallAlertBtn">إخفاء الإشعار</button>
-        </div>
-      </div>
-
-      <div id="salesHubBar" class="sales-hub-bar">
-        <strong style="color: var(--primary); font-size: 0.95rem;">🍽️ وضع المطعم والكافيه — المبيعات:</strong>
-        <div class="sales-hub-tabs">
-          <button type="button" class="sales-mode-btn active" data-sales-mode="all">📊 الكل</button>
-          <button type="button" class="sales-mode-btn" data-sales-mode="hall">🪑 الصالة (الطاولات)</button>
-          <button type="button" class="sales-mode-btn" data-sales-mode="cash">⚡ نقدي (ع الطاير)</button>
-          <button type="button" class="sales-mode-btn" data-sales-mode="delivery">🛵 دلفري (الطلبات)</button>
-        </div>
-      </div>
-
-      <div id="tablesPanel" class="tables-panel">
-        <div class="tables-panel-header">
-          <div>
-            <strong style="color: var(--primary); font-size: 1rem;">🪑 طاولات الصالة</strong>
-            <span id="tablesSummaryText" style="color: var(--text-muted); font-size: 0.85rem; margin-right: 8px;"></span>
-          </div>
-          <div class="tables-legend">
-            <span>🟢 فارغة</span>
-            <span>🟠 مشغولة / عليها طلب</span>
-            <button type="button" class="filter-pill-btn" id="clearTableFilterBtn" style="display:none;">عرض كل الطاولات</button>
-          </div>
-        </div>
-        <div id="tablesGrid" class="tables-grid"></div>
-      </div>
-
-      <div id="tableActionBox" style="display:none; margin-bottom:16px; padding:14px; border:2px solid var(--primary); border-radius:var(--radius); background:#fff; box-shadow:var(--shadow);">
-        <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:10px;">
-          <strong id="selectedTableTitle" style="color:var(--primary); font-size:1rem;">الطاولة #—</strong>
-          <div style="display:flex; gap:8px; flex-wrap:wrap;">
-            <button type="button" class="filter-pill-btn active" id="adminOpenTableBtn">🔓 فتح الطاولة</button>
-            <button type="button" class="filter-pill-btn" id="adminSaveTableBtn" style="background:#0284c7; color:#fff; border-color:#0284c7;">💾 حفظ تعديلات الطاولة</button>
-            <button type="button" class="filter-pill-btn" id="adminPrintReceiptBtn">🧾 ريسيت الحساب</button>
-            <button type="button" class="filter-pill-btn" id="adminCloseTableBtn" style="background:#fee2e2; color:#991b1b; border-color:#fca5a5;">🔒 إغلاق الطاولة</button>
-          </div>
-        </div>
-
-        <div id="adminAddItemRow" style="display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:12px;">
-          <select id="adminHallCategorySelect" style="min-width:150px; padding:8px 10px; border:1px solid var(--border); border-radius:8px; background:#fff; font-family:inherit;">
-            <option value="">كل الأقسام</option>
-          </select>
-          <select id="adminHallProductSelect" style="flex:1; min-width:200px; padding:8px 10px; border:1px solid var(--border); border-radius:8px; background:#fff; font-family:inherit;"></select>
-          <input type="number" id="adminHallProductQty" min="1" value="1" style="width:75px; padding:8px; border:1px solid var(--border); border-radius:8px; background:#fff; font-family:inherit;">
-          <button type="button" class="filter-pill-btn active" id="adminAddItemToTableBtn">➕ إضافة صنف للطاولة</button>
-        </div>
-
-        <div id="selectedTableOrdersList" style="display:flex; flex-direction:column; gap:8px;"></div>
-      </div>
-
       <div class="orders-toolbar">
         <strong style="color: var(--primary); font-size: 0.95rem;">📋 تصفية الطلبات (من الأحدث للأقدم):</strong>
         <div class="orders-filter-group">
@@ -437,32 +283,6 @@
     let storeTimezone = (typeof window.STORE_TIMEZONE === 'string')
       ? window.STORE_TIMEZONE
       : (localStorage.getItem('store_timezone') || '');
-
-    let restaurantModeEnabled = (typeof window.RESTAURANT_MODE_ENABLED === 'boolean')
-      ? window.RESTAURANT_MODE_ENABLED
-      : (localStorage.getItem('restaurant_mode_enabled') === '1');
-
-    let restaurantTablesCount = Math.max(
-      1,
-      parseInt(
-        window.RESTAURANT_TABLES_COUNT ?? localStorage.getItem('restaurant_tables_count') ?? '10',
-        10
-      ) || 10
-    );
-
-    let currentSalesMode = 'all';
-    let selectedTableNumber = null;
-    let latestLoadedOrders = [];
-    let hallAdminProducts = [];
-
-    function escapeHtml(val) {
-      return String(val ?? '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#39;');
-    }
 
     function formatCurrency(amount) {
       const num = Number(amount || 0).toFixed(2);
@@ -526,22 +346,7 @@
         window.STORE_TIMEZONE = nextTimezone;
         localStorage.setItem('store_timezone', nextTimezone);
 
-        const nextRestaurantMode = String(data?.settings?.restaurant_mode_enabled ?? '0').trim() === '1';
-        const nextTablesCount = Math.max(
-          1,
-          parseInt(data?.settings?.restaurant_tables_count || '10', 10) || 10
-        );
-        const restaurantChanged = (nextRestaurantMode !== restaurantModeEnabled) || (nextTablesCount !== restaurantTablesCount);
-
-        restaurantModeEnabled = nextRestaurantMode;
-        restaurantTablesCount = nextTablesCount;
-        window.RESTAURANT_MODE_ENABLED = nextRestaurantMode;
-        window.RESTAURANT_TABLES_COUNT = nextTablesCount;
-        localStorage.setItem('restaurant_mode_enabled', nextRestaurantMode ? '1' : '0');
-        localStorage.setItem('restaurant_tables_count', String(nextTablesCount));
-        syncSalesHubVisibility();
-
-        if ((currencyChanged || timezoneChanged || restaurantChanged) && adminPassword && adminView.style.display !== 'none') {
+        if ((currencyChanged || timezoneChanged) && adminPassword && adminView.style.display !== 'none') {
           loadOrders();
         }
       } catch (e) {}
@@ -635,576 +440,6 @@
       return Array.isArray(data.orders) ? data.orders : [];
     }
 
-    function detectOrderSalesChannel(order) {
-      const addr = String(order?.customer_address || '').trim();
-      const phone = String(order?.customer_phone || '').trim();
-      const name = String(order?.customer_name || '').trim();
-      const combined = `${addr} ${phone} ${name}`;
-
-      const tableMatch = combined.match(/(?:طاولة|table)\s*#?\s*(\d+)/i);
-      if (tableMatch || addr.includes('صالة') || phone.includes('صالة')) {
-        return {
-          channel: 'hall',
-          tableNumber: tableMatch ? parseInt(tableMatch[1], 10) : null
-        };
-      }
-
-      if (combined.includes('نقدي') || combined.includes('ع الطاير') || combined.includes('تيك أواي')) {
-        return { channel: 'cash', tableNumber: null };
-      }
-
-      return { channel: 'delivery', tableNumber: null };
-    }
-
-    function syncSalesHubVisibility() {
-      const hubBar = document.getElementById('salesHubBar');
-      const tablesPanel = document.getElementById('tablesPanel');
-      if (!hubBar || !tablesPanel) return;
-
-      if (!restaurantModeEnabled) {
-        currentSalesMode = 'all';
-        selectedTableNumber = null;
-        hubBar.classList.remove('active');
-        tablesPanel.classList.remove('active');
-        return;
-      }
-
-      hubBar.classList.add('active');
-      tablesPanel.classList.toggle('active', currentSalesMode === 'hall');
-      if (currentSalesMode === 'hall') {
-        renderTablesGrid(latestLoadedOrders);
-      }
-    }
-
-    function renderTablesGrid(orders) {
-      const grid = document.getElementById('tablesGrid');
-      const summary = document.getElementById('tablesSummaryText');
-      const clearBtn = document.getElementById('clearTableFilterBtn');
-      if (!grid) return;
-
-      const activeOrdersByTable = new Map();
-      (orders || []).forEach(o => {
-        if (o.status === 'rejected' || o.status === 'closed') return;
-        const info = detectOrderSalesChannel(o);
-        if (info.channel === 'hall' && info.tableNumber) {
-          const tNum = Number(info.tableNumber);
-          activeOrdersByTable.set(tNum, (activeOrdersByTable.get(tNum) || 0) + 1);
-        }
-      });
-
-      try {
-        const localHall = JSON.parse(localStorage.getItem('hall_occupied_tables') || '[]');
-        if (Array.isArray(localHall)) {
-          localHall.forEach(t => {
-            const tNum = parseInt(t, 10);
-            if (!Number.isNaN(tNum) && tNum >= 1 && !activeOrdersByTable.has(tNum)) {
-              activeOrdersByTable.set(tNum, 1);
-            }
-          });
-        }
-      } catch (e) {}
-
-      try {
-        const localHall = JSON.parse(localStorage.getItem('hall_occupied_tables') || '[]');
-        if (Array.isArray(localHall)) {
-          localHall.forEach(t => {
-            const n = parseInt(t, 10);
-            if (!Number.isNaN(n) && n >= 1 && !activeOrdersByTable.has(n)) {
-              activeOrdersByTable.set(n, 1);
-            }
-          });
-        }
-      } catch (e) {}
-
-      let occupiedCount = 0;
-      grid.innerHTML = '';
-
-      for (let t = 1; t <= restaurantTablesCount; t++) {
-        const activeCount = activeOrdersByTable.get(t) || 0;
-        const isOccupied = activeCount > 0;
-        if (isOccupied) occupiedCount++;
-
-        const tile = document.createElement('button');
-        tile.type = 'button';
-        tile.className = `table-tile ${isOccupied ? 'occupied' : ''} ${selectedTableNumber === t ? 'selected' : ''}`;
-        tile.innerHTML = `
-          <span>🪑 طاولة ${t}</span>
-          <small>${isOccupied ? `مشغولة (${activeCount})` : 'فارغة'}</small>
-        `;
-        tile.onclick = () => {
-          selectedTableNumber = t;
-          applySalesModeAndRender();
-          renderSelectedTableControls(latestLoadedOrders);
-          document.getElementById('tableActionBox')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-        };
-        grid.appendChild(tile);
-      }
-
-      if (summary) {
-        summary.textContent = `(الإجمالي: ${restaurantTablesCount} | مشغولة: ${occupiedCount} | فارغة: ${restaurantTablesCount - occupiedCount})`;
-      }
-      if (clearBtn) {
-        clearBtn.style.display = selectedTableNumber ? 'inline-block' : 'none';
-      }
-      renderSelectedTableControls(orders);
-    }
-
-    async function renderSelectedTableControls(orders) {
-      const box = document.getElementById('tableActionBox');
-      const titleEl = document.getElementById('selectedTableTitle');
-      const selectEl = document.getElementById('adminHallProductSelect');
-      if (!box || !titleEl) return;
-
-      if (!selectedTableNumber) {
-        box.style.display = 'none';
-        return;
-      }
-
-      box.style.display = 'block';
-      titleEl.textContent = `🪑 إدارة الطاولة #${selectedTableNumber}`;
-
-      const catSelect = document.getElementById('adminHallCategorySelect');
-      if (selectEl) {
-        try {
-          let listProducts = Array.isArray(hallAdminProducts) ? hallAdminProducts : [];
-          if (!listProducts.length) {
-            const baseUrl = (typeof API_BASE === 'string' && API_BASE) ? API_BASE.replace(/\/+$/, '') : '/api';
-            const endpoints = [`${baseUrl}/products`, '/api/products'];
-            for (const url of endpoints) {
-              try {
-                const res = await fetch(url, {
-                  cache: 'no-store',
-                  headers: adminPassword ? { 'X-Admin-Password': adminPassword } : {}
-                });
-                const data = await res.json().catch(() => null);
-                const parsed = Array.isArray(data)
-                  ? data
-                  : (Array.isArray(data?.products) ? data.products : (Array.isArray(data?.items) ? data.items : []));
-                if (parsed.length > 0) {
-                  listProducts = parsed;
-                  hallAdminProducts = parsed;
-                  break;
-                }
-              } catch (_) {}
-            }
-          }
-
-          if (catSelect) {
-            const categories = [...new Set(listProducts.map(p => String(p.category || '').trim()).filter(Boolean))];
-            const prevCat = catSelect.value;
-            catSelect.innerHTML = '<option value="">كل الأقسام</option>' + categories
-              .map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`)
-              .join('');
-            if (categories.includes(prevCat)) catSelect.value = prevCat;
-          }
-
-          const populateProductsByCategory = () => {
-            const chosenCat = catSelect ? catSelect.value : '';
-            const filteredProds = chosenCat
-              ? listProducts.filter(p => String(p.category || '').trim() === chosenCat)
-              : listProducts;
-
-            if (filteredProds.length > 0) {
-              selectEl.innerHTML = filteredProds
-                .map(p => {
-                  const pid = p.id ?? p.product_id ?? '';
-                  const pname = p.name ?? p.title ?? '';
-                  const pprice = Number(p.price ?? 0);
-                  const pcat = String(p.category || '').trim();
-                  const label = pcat
-                    ? `${pname} (${pcat}) — ${formatCurrency(pprice)}`
-                    : `${pname} — ${formatCurrency(pprice)}`;
-                  return `<option value="${escapeHtml(pid)}" data-name="${escapeHtml(pname)}" data-price="${pprice}">${escapeHtml(label)}</option>`;
-                })
-                .join('');
-            } else {
-              selectEl.innerHTML = '<option value="">لا توجد أصناف في هذا القسم</option>';
-            }
-          };
-
-          populateProductsByCategory();
-          if (catSelect) {
-            catSelect.onchange = populateProductsByCategory;
-          }
-        } catch (e) {
-          selectEl.innerHTML = '<option value="">تعذر تحميل الأصناف</option>';
-        }
-      }
-
-      const listEl = document.getElementById('selectedTableOrdersList');
-      if (listEl) {
-        const tNum = Number(selectedTableNumber);
-        const tableOrders = (orders || latestLoadedOrders || []).filter(o => {
-          const info = detectOrderSalesChannel(o);
-          return info.channel === 'hall' && Number(info.tableNumber) === tNum && o.status !== 'rejected';
-        });
-
-        let draftItems = [];
-        const mergedMap = new Map();
-
-        const addItemToMap = (it) => {
-          if (!it) return;
-          const name = it.name || it.product_name || it.title || '';
-          const qty = Math.max(1, Number(it.quantity ?? it.qty ?? 1) || 1);
-          const price = Number(it.price ?? it.unit_price ?? 0) || 0;
-          const pid = it.product_id ?? it.id ?? null;
-          if (!name && !pid) return;
-          const key = `${pid || ''}__${name}`;
-          const prev = mergedMap.get(key);
-          if (prev) {
-            prev.quantity += qty;
-          } else {
-            mergedMap.set(key, {
-              product_id: pid,
-              name: name || `صنف #${pid}`,
-              price,
-              quantity: qty
-            });
-          }
-        };
-
-        if (tableOrders.length) {
-          tableOrders.forEach(o => {
-            const rawItems = Array.isArray(o.items)
-              ? o.items
-              : (Array.isArray(o.order_items) ? o.order_items : []);
-            rawItems.forEach(addItemToMap);
-          });
-        }
-
-        if (mergedMap.size === 0) {
-          try {
-            const savedDraft = JSON.parse(localStorage.getItem(`hall_table_draft_items_${tNum}`) || 'null');
-            if (Array.isArray(savedDraft)) savedDraft.forEach(addItemToMap);
-          } catch (e) {}
-        }
-
-        if (mergedMap.size === 0) {
-          try {
-            const alertObj = JSON.parse(localStorage.getItem('hall_new_order_alert') || 'null');
-            if (alertObj && Number(alertObj.table) === tNum && Array.isArray(alertObj.items)) {
-              alertObj.items.forEach(addItemToMap);
-            }
-          } catch (e) {}
-        }
-
-        draftItems = [...mergedMap.values()];
-
-        if (!draftItems.length) {
-          listEl.innerHTML = '<div style="padding:10px; background:#f9fafb; border-radius:8px; color:var(--text-muted); font-size:0.88rem;">لا توجد أصناف مسجلة على هذه الطاولة حالياً. يمكنك فتح الطاولة أو إضافة صنف لها.</div>';
-        } else {
-          let tableTotal = 0;
-          const rowsHtml = draftItems.map((it, idx) => {
-            const qty = Math.max(1, Number(it.quantity || 1));
-            const price = Number(it.price || 0);
-            const sub = qty * price;
-            tableTotal += sub;
-            return `
-              <div class="hall-table-item-row" data-idx="${idx}" data-price="${price}" data-name="${escapeHtml(it.name)}" data-pid="${escapeHtml(it.product_id || '')}" style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; padding:10px 12px; background:#f8fafc; border:1px solid var(--border); border-radius:8px;">
-                <div style="flex:1; min-width:140px;">
-                  <strong style="color:#0f172a;">${escapeHtml(it.name)}</strong>
-                  <div style="font-size:0.82rem; color:#475569;">سعر الإفرادي: ${formatCurrency(price)}</div>
-                </div>
-                <div style="display:flex; align-items:center; gap:8px;">
-                  <input type="number" class="hall-item-qty-input" min="1" value="${qty}" style="width:70px; padding:6px; border:1px solid var(--border); border-radius:6px; text-align:center; background:#fff; font-family:inherit;">
-                  <strong class="hall-item-sub" style="color:var(--primary); min-width:80px; text-align:left;">${formatCurrency(sub)}</strong>
-                  <button type="button" class="btn-delete-item hall-remove-item-btn" title="حذف الصنف">🗑️</button>
-                </div>
-              </div>
-            `;
-          }).join('');
-
-          listEl.innerHTML = `
-            ${rowsHtml}
-            <div style="display:flex; justify-content:space-between; align-items:center; padding:10px 12px; background:#eff6ff; border:1px solid #bfdbfe; border-radius:8px; margin-top:4px;">
-              <strong>إجمالي حساب الطاولة #${tNum}</strong>
-              <strong id="hallTableGrandTotal" style="color:var(--primary); font-size:1.05rem;">${formatCurrency(tableTotal)}</strong>
-            </div>
-          `;
-
-          const recalcHallDraft = () => {
-            let sum = 0;
-            listEl.querySelectorAll('.hall-table-item-row').forEach(r => {
-              const p = Number(r.dataset.price || 0);
-              const q = Math.max(1, parseInt(r.querySelector('.hall-item-qty-input')?.value || '1', 10) || 1);
-              const lineTotal = p * q;
-              sum += lineTotal;
-              const subEl = r.querySelector('.hall-item-sub');
-              if (subEl) subEl.textContent = formatCurrency(lineTotal);
-            });
-            const totalEl = document.getElementById('hallTableGrandTotal');
-            if (totalEl) totalEl.textContent = formatCurrency(sum);
-          };
-
-          listEl.querySelectorAll('.hall-item-qty-input').forEach(inp => {
-            inp.addEventListener('input', recalcHallDraft);
-          });
-
-          listEl.querySelectorAll('.hall-remove-item-btn').forEach(btn => {
-            btn.addEventListener('click', () => {
-              btn.closest('.hall-table-item-row')?.remove();
-              recalcHallDraft();
-            });
-          });
-        }
-      }
-    }
-
-    document.getElementById('adminOpenTableBtn')?.addEventListener('click', () => {
-      if (!selectedTableNumber) return;
-      const tNum = Number(selectedTableNumber);
-      try {
-        const localHall = JSON.parse(localStorage.getItem('hall_occupied_tables') || '[]');
-        const set = new Set(Array.isArray(localHall) ? localHall.map(Number) : []);
-        set.add(tNum);
-        localStorage.setItem('hall_occupied_tables', JSON.stringify([...set]));
-      } catch (e) {}
-      renderTablesGrid(latestLoadedOrders);
-      renderSelectedTableControls(latestLoadedOrders);
-      alert(`🔓 الطاولة #${tNum} مفتوحة الآن وجاهزة لإضافة الطلبات أو تصفية الحساب`);
-    });
-
-    function collectCurrentHallTableDraft(tNum) {
-      const rows = [...document.querySelectorAll('#selectedTableOrdersList .hall-table-item-row')];
-      if (rows.length > 0) {
-        return rows.map(r => {
-          const qty = Math.max(1, parseInt(r.querySelector('.hall-item-qty-input')?.value || '1', 10) || 1);
-          const price = Number(r.dataset.price || 0);
-          return {
-            product_id: r.dataset.pid ? Number(r.dataset.pid) : null,
-            name: r.dataset.name || 'صنف',
-            price,
-            quantity: qty
-          };
-        });
-      }
-      try {
-        const saved = JSON.parse(localStorage.getItem(`hall_table_draft_items_${tNum}`) || '[]');
-        return Array.isArray(saved) ? saved : [];
-      } catch (e) {
-        return [];
-      }
-    }
-
-    function markHallTableOccupiedInStorage(tNum) {
-      try {
-        const localHall = JSON.parse(localStorage.getItem('hall_occupied_tables') || '[]');
-        const set = new Set(Array.isArray(localHall) ? localHall.map(Number) : []);
-        set.add(Number(tNum));
-        localStorage.setItem('hall_occupied_tables', JSON.stringify([...set]));
-      } catch (e) {}
-    }
-
-    document.getElementById('adminAddItemToTableBtn')?.addEventListener('click', async () => {
-      if (!selectedTableNumber) return;
-      const tNum = Number(selectedTableNumber);
-      const selectEl = document.getElementById('adminHallProductSelect');
-      const qtyInput = document.getElementById('adminHallProductQty');
-      const opt = selectEl?.selectedOptions?.[0];
-      if (!opt || !opt.value) return;
-
-      const qty = Math.max(1, parseInt(qtyInput?.value || '1', 10) || 1);
-      const price = Number(opt.dataset.price || 0);
-      const name = opt.dataset.name || opt.textContent;
-      const pid = Number(opt.value);
-      const lineTotal = price * qty;
-
-      markHallTableOccupiedInStorage(tNum);
-
-      try {
-        const res = await fetch('/api/orders', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            customer_name: `طاولة #${tNum}`,
-            customer_phone: 'صالة',
-            customer_address: `طاولة #${tNum}`,
-            total: lineTotal,
-            items: [{ product_id: pid, name, price, quantity: qty }]
-          })
-        });
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok || data.ok === false) {
-          throw new Error(data.error || 'تعذر حفظ الصنف على السيرفر');
-        }
-        localStorage.removeItem(`hall_table_draft_items_${tNum}`);
-        if (qtyInput) qtyInput.value = '1';
-        await loadOrders();
-      } catch (e) {
-        const items = collectCurrentHallTableDraft(tNum);
-        const existing = items.find(i => Number(i.product_id) === pid && i.name === name);
-        if (existing) {
-          existing.quantity = Number(existing.quantity || 0) + qty;
-        } else {
-          items.push({ product_id: pid, name, price, quantity: qty });
-        }
-        localStorage.setItem(`hall_table_draft_items_${tNum}`, JSON.stringify(items));
-        if (qtyInput) qtyInput.value = '1';
-        renderTablesGrid(latestLoadedOrders);
-        renderSelectedTableControls(latestLoadedOrders);
-      }
-    });
-
-    document.getElementById('adminSaveTableBtn')?.addEventListener('click', () => {
-      if (!selectedTableNumber) return;
-      const tNum = Number(selectedTableNumber);
-      const items = collectCurrentHallTableDraft(tNum);
-      localStorage.setItem(`hall_table_draft_items_${tNum}`, JSON.stringify(items));
-      if (items.length > 0) {
-        markHallTableOccupiedInStorage(tNum);
-      }
-      renderTablesGrid(latestLoadedOrders);
-      renderSelectedTableControls(latestLoadedOrders);
-      alert(`💾 تم حفظ تعديلات الطاولة #${tNum} وبقيت الطاولة مفتوحة`);
-    });
-
-    document.getElementById('adminPrintReceiptBtn')?.addEventListener('click', () => {
-      if (!selectedTableNumber) return;
-      const tNum = Number(selectedTableNumber);
-      const items = collectCurrentHallTableDraft(tNum);
-
-      let grandTotal = 0;
-      const lines = items.map(it => {
-        const qty = Math.max(1, Number(it.quantity || 1));
-        const price = Number(it.price || 0);
-        const lineSum = qty * price;
-        grandTotal += lineSum;
-        return `<div>${escapeHtml(it.name)} × ${qty} = ${formatCurrency(lineSum)}</div>`;
-      });
-
-      const receiptWin = window.open('', '_blank', 'width=360,height=520');
-      if (receiptWin) {
-        receiptWin.document.write(`
-          <html dir="rtl"><head><title>ريسيت طاولة #${tNum}</title>
-          <style>body{font-family:sans-serif;padding:16px;line-height:1.6;} hr{border:1px dashed #999;}</style></head>
-          <body>
-            <h3 style="text-align:center;margin:0;">🧾 فاتورة / ريسيت طاولة #${tNum}</h3>
-            <hr>
-            ${lines.length ? lines.join('') : '<div>لا توجد أصناف مسجلة بعد</div>'}
-            <hr>
-            <strong>الإجمالي المستحق: ${formatCurrency(grandTotal)}</strong>
-            <script>window.print();<\/script>
-          </body></html>
-        `);
-        receiptWin.document.close();
-      }
-    });
-
-    document.getElementById('adminCloseTableBtn')?.addEventListener('click', async () => {
-      if (!selectedTableNumber) return;
-      if (!confirm(`هل تم استلام الحساب وتريد إغلاق الطاولة #${selectedTableNumber} وتفريغها؟`)) return;
-
-      const tNum = Number(selectedTableNumber);
-      try {
-        const localHall = JSON.parse(localStorage.getItem('hall_occupied_tables') || '[]');
-        const cleaned = (Array.isArray(localHall) ? localHall : []).filter(n => Number(n) !== tNum);
-        localStorage.setItem('hall_occupied_tables', JSON.stringify(cleaned));
-        localStorage.removeItem(`hall_my_orders_${tNum}`);
-        localStorage.removeItem(`hall_table_draft_items_${tNum}`);
-
-        const currentAlert = JSON.parse(localStorage.getItem('hall_new_order_alert') || 'null');
-        if (currentAlert && Number(currentAlert.table) === tNum) {
-          localStorage.removeItem('hall_new_order_alert');
-        }
-      } catch (e) {}
-
-      const tableOrdersToClose = (latestLoadedOrders || []).filter(o => {
-        const info = detectOrderSalesChannel(o);
-        return info.channel === 'hall' && Number(info.tableNumber) === tNum && o.status !== 'rejected' && o.status !== 'closed';
-      });
-
-      for (const ord of tableOrdersToClose) {
-        await fetch('/api/admin', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'X-Admin-Password': adminPassword
-          },
-          body: JSON.stringify({
-            action: 'save',
-            order_id: ord.id,
-            items: ord.items || [],
-            deleted_item_ids: [],
-            total: ord.total || 0,
-            status: 'closed'
-          })
-        }).catch(() => {});
-
-        await fetch('/api/orders', {
-          method: 'PATCH',
-          headers: {
-            'Content-Type': 'application/json',
-            'X-Admin-Password': adminPassword
-          },
-          body: JSON.stringify({ id: ord.id, status: 'closed' })
-        }).catch(() => {});
-
-        ord.status = 'closed';
-      }
-
-      localStorage.setItem('hall_table_closed_signal', JSON.stringify({
-        table: tNum,
-        at: Date.now()
-      }));
-
-      selectedTableNumber = null;
-      checkHallOrderNotifications();
-      renderSelectedTableControls(latestLoadedOrders);
-      renderTablesGrid(latestLoadedOrders);
-      alert(`🔒 تم استلام الحساب وإغلاق الطاولة #${tNum} وأصبحت فارغة`);
-    });
-
-    document.querySelectorAll('.sales-mode-btn').forEach(btn => {
-      btn.onclick = () => {
-        document.querySelectorAll('.sales-mode-btn').forEach(b => b.classList.remove('active'));
-        btn.classList.add('active');
-        currentSalesMode = btn.dataset.salesMode || 'all';
-        if (currentSalesMode !== 'hall') {
-          selectedTableNumber = null;
-        }
-        syncSalesHubVisibility();
-        applySalesModeAndRender();
-      };
-    });
-
-    const clearTableFilterBtn = document.getElementById('clearTableFilterBtn');
-    if (clearTableFilterBtn) {
-      clearTableFilterBtn.onclick = () => {
-        selectedTableNumber = null;
-        applySalesModeAndRender();
-      };
-    }
-
-    function applySalesModeAndRender() {
-      ordersContainer.innerHTML = '';
-      emptyState.classList.add('hidden');
-
-      let filtered = [...latestLoadedOrders];
-      if (restaurantModeEnabled && currentSalesMode !== 'all') {
-        filtered = filtered.filter(o => {
-          const info = detectOrderSalesChannel(o);
-          if (currentSalesMode === 'cash') {
-            return info.channel === 'cash';
-          }
-          return info.channel === currentSalesMode;
-        });
-        if (currentSalesMode === 'hall' && selectedTableNumber) {
-          filtered = filtered.filter(o => detectOrderSalesChannel(o).tableNumber === selectedTableNumber);
-        }
-      }
-
-      if (currentSalesMode === 'hall') {
-        renderTablesGrid(latestLoadedOrders);
-      }
-
-      if (filtered.length === 0) {
-        emptyState.classList.remove('hidden');
-        return;
-      }
-
-      filtered.forEach(o => ordersContainer.appendChild(renderOrder(o)));
-    }
-
     // ---------- LOAD ORDERS ----------
     async function loadOrders() {
       loading.style.display = 'block';
@@ -1225,10 +460,14 @@
         }
 
         orders = sortOrdersNewestFirst(orders);
-        latestLoadedOrders = orders;
         loading.style.display = 'none';
-        syncSalesHubVisibility();
-        applySalesModeAndRender();
+
+        if (orders.length === 0) {
+          emptyState.classList.remove('hidden');
+          return;
+        }
+
+        orders.forEach(o => ordersContainer.appendChild(renderOrder(o)));
       } catch (e) {
         loading.style.display = 'none';
         ordersContainer.innerHTML = `<p style="color:var(--danger); text-align:center;">❌ ${e.message}</p>`;
@@ -1241,15 +480,8 @@
       card.className = 'order-card';
 
       const dateStr = formatStoreDateTime(o.created_at);
-      const channelInfo = detectOrderSalesChannel(o);
-      const isHallOrder = channelInfo.channel === 'hall';
       const isPending = o.status === 'pending';
-      const canApproveOrReject = isPending && !isHallOrder;
-      const statusLabels = {
-        pending: isHallOrder ? 'طلب صالة (مفتوح على الطاولة)' : 'الطلبات المعلقة',
-        approved: 'الطلبات التي تمت الموافقة عليها',
-        rejected: 'الطلبات المرفوضة'
-      };
+      const statusLabels = { pending: 'الطلبات المعلقة', approved: 'الطلبات التي تمت الموافقة عليها', rejected: 'الطلبات المرفوضة' };
 
       let itemsHtml = '';
       o.items.forEach(it => {
@@ -1285,7 +517,7 @@
         </div>
         <div class="order-body">${itemsHtml}</div>
         <div class="order-actions">
-          ${canApproveOrReject ? `
+          ${isPending ? `
             <button type="button" class="btn-save-order">💾 حفظ الفاتورة</button>
             <button type="button" class="btn-approve">✅ موافقة (خصم المخزون)</button>
             <button type="button" class="btn-reject">❌ رفض</button>
@@ -1297,7 +529,7 @@
 
       card.querySelector('.btn-print-order').onclick = () => printSingleOrder(o);
 
-      if (canApproveOrReject) {
+      if (isPending) {
         card.querySelector('.btn-save-order').onclick = () => saveOrderChanges(o, card);
         card.querySelector('.btn-approve').onclick = () => approveOrder(o, card);
         card.querySelector('.btn-reject').onclick = () => rejectOrder(o);
@@ -1420,11 +652,7 @@
       const originalItemIds = o.items.map(it => it.id);
       const deletedIds = originalItemIds.filter(id => !currentItemIds.includes(id));
 
-      const hallInfo = detectOrderSalesChannel(o);
-      const confirmMsg = (hallInfo.channel === 'hall' && hallInfo.tableNumber)
-        ? `هل أنت متأكد من الموافقة على طلب الطاولة #${hallInfo.tableNumber} (طلب #${o.id}) وتوجيه النادل لتقديم الطلب؟`
-        : `هل أنت متأكد من الموافقة على الطلب #${o.id}؟\nسيتم خصم الكميات من المخزون.`;
-      if (!confirm(confirmMsg)) return;
+      if (!confirm(`هل أنت متأكد من الموافقة على الطلب #${o.id}؟\nسيتم خصم الكميات من المخزون.`)) return;
 
       try {
         const res = await fetch('/api/admin', {
@@ -1437,13 +665,7 @@
         });
         const data = await res.json();
         if (!data.ok) throw new Error(data.error);
-        if (hallInfo.channel === 'hall' && hallInfo.tableNumber) {
-          markHallTableOccupiedInStorage(hallInfo.tableNumber);
-          selectedTableNumber = Number(hallInfo.tableNumber);
-          alert(`✅ تمت الموافقة على طلب الطاولة #${hallInfo.tableNumber} وخصم المخزون — بقيت الطاولة مشغولة للمراجعة والريسيت والإغلاق اليدوي.`);
-        } else {
-          alert('✅ تمت الموافقة بنجاح');
-        }
+        alert('✅ تمت الموافقة بنجاح');
         loadOrders();
       } catch (e) {
         alert('❌ ' + e.message);
@@ -1487,73 +709,8 @@
       };
     }
 
-    function checkHallOrderNotifications() {
-      const banner = document.getElementById('hallAlertBanner');
-      const alertText = document.getElementById('hallAlertText');
-      if (!banner || !alertText || !restaurantModeEnabled) {
-        if (banner) banner.style.display = 'none';
-        return;
-      }
-
-      let alertData = null;
-      try {
-        alertData = JSON.parse(localStorage.getItem('hall_new_order_alert') || 'null');
-      } catch (e) {}
-
-      if (alertData && alertData.table) {
-        alertText.textContent = `🔔 إشعار جديد: تم فتح الطاولة #${alertData.table} من زبون وطلب أصناف بقيمة ${formatCurrency(alertData.total)}`;
-        banner.style.display = 'flex';
-      } else {
-        banner.style.display = 'none';
-      }
-    }
-
-    document.getElementById('openHallFromAlertBtn')?.addEventListener('click', () => {
-      let alertData = null;
-      try {
-        alertData = JSON.parse(localStorage.getItem('hall_new_order_alert') || 'null');
-      } catch (e) {}
-
-      currentSalesMode = 'hall';
-      selectedTableNumber = alertData?.table ? parseInt(alertData.table, 10) : null;
-      document.querySelectorAll('.sales-mode-btn').forEach(b => {
-        b.classList.toggle('active', b.dataset.salesMode === 'hall');
-      });
-      syncSalesHubVisibility();
-      applySalesModeAndRender();
-    });
-
-    document.getElementById('dismissHallAlertBtn')?.addEventListener('click', () => {
-      localStorage.removeItem('hall_new_order_alert');
-      checkHallOrderNotifications();
-    });
-
-    window.addEventListener('storage', (e) => {
-      if (e.key === 'hall_new_order_alert' || e.key === 'hall_occupied_tables' || e.key === 'hall_table_closed_signal') {
-        if (adminPassword && adminView.style.display !== 'none') {
-          checkHallOrderNotifications();
-          loadOrders();
-        }
-      }
-    });
-
-    document.addEventListener('visibilitychange', () => {
-      if (!document.hidden && adminPassword && adminView.style.display !== 'none') {
-        loadOrders();
-      }
-    });
-
-    setInterval(() => {
-      if (!document.hidden && adminPassword && adminView.style.display !== 'none' && restaurantModeEnabled) {
-        loadOrders();
-      }
-    }, 8000);
-
     // ---------- INIT ----------
-    if (adminPassword) {
-      showAdmin();
-      checkHallOrderNotifications();
-    }
+    if (adminPassword) showAdmin();
   </script>
 
   <script src="/js/brand-palette.js"></script>

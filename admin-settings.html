@@ -621,6 +621,33 @@ html, body {
     </button>
   </div>
 
+  <!-- مستودع صور المنتجات والملفات -->
+  <div class="card">
+    <h2>📦 مستودع صور GitHub</h2>
+
+    <div class="field">
+      <label for="image_repo_owner">اسم مالك المستودع (Owner)</label>
+      <input type="text" id="image_repo_owner" placeholder="مثال: thestrongerfuture">
+    </div>
+
+    <div class="field">
+      <label for="image_repo_name">اسم المستودع (Repository)</label>
+      <input type="text" id="image_repo_name" placeholder="مثال: wh">
+    </div>
+
+    <div class="field">
+      <label for="image_repo_branch">اسم الفرع (Branch)</label>
+      <input type="text" id="image_repo_branch" placeholder="مثال: main">
+      <small class="help-text">
+        يجب تعبئة الحقول الثلاثة وحفظها لتفعيل رفع وحذف وعرض الصور من المستودع.
+      </small>
+    </div>
+
+    <button class="btn btn-success" id="saveRepoConfigBtn">
+      💾 حفظ إعدادات المستودع
+    </button>
+  </div>
+
   <!-- توقيت المتجر -->
   <div class="card">
     <h2>🕒 منطقة التوقيت والساعة</h2>
@@ -1947,6 +1974,39 @@ $("#saveTimezoneBtn").onclick = async () => {
     toast("تم حفظ منطقة التوقيت بنجاح");
   } catch (error) {
     toast("فشل حفظ منطقة التوقيت: " + error.message, "error");
+  } finally {
+    button.disabled = false;
+  }
+};
+
+// ---------- Save Repo Config ----------
+$("#saveRepoConfigBtn").onclick = async () => {
+  const button = $("#saveRepoConfigBtn");
+
+  const payload = {
+    settings: {
+      image_repo_owner: $("#image_repo_owner").value.trim(),
+      image_repo_name: $("#image_repo_name").value.trim(),
+      image_repo_branch: $("#image_repo_branch").value.trim()
+    }
+  };
+
+  button.disabled = true;
+
+  try {
+    const response = await fetch(`${API}/settings`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-Admin-Password": ADMIN_PASS
+      },
+      body: JSON.stringify(payload)
+    });
+
+    await readResponse(response);
+    toast("تم حفظ إعدادات المستودع بنجاح");
+  } catch (error) {
+    toast("فشل حفظ إعدادات المستودع: " + error.message, "error");
   } finally {
     button.disabled = false;
   }

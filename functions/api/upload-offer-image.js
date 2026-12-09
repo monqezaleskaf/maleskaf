@@ -24,6 +24,21 @@ async function getRepoConfig(env) {
   }
 }
 
+async function getGithubToken(env) {
+  if (env?.DB) {
+    try {
+      const row = await env.DB.prepare(
+        "SELECT value FROM settings WHERE key = 'github_assets_token'"
+      ).first();
+      const dbToken = String(row?.value ?? "").trim();
+      if (dbToken) return dbToken;
+    } catch {
+      // ننتقل إلى متغير البيئة الاحتياطي
+    }
+  }
+  return String(env?.GITHUB_ASSETS_TOKEN || env?.GITHUB_TOKEN || "").trim();
+}
+
 export async function onRequestPost({ request, env }) {
   try {
     const providedPassword = request.headers.get("X-Admin-Password") || "";
@@ -47,7 +62,7 @@ export async function onRequestPost({ request, env }) {
       return jsonResponse({ ok: false, error: "غير مصرح بالوصول" }, 401);
     }
 
-    const githubToken = env?.GITHUB_ASSETS_TOKEN || env?.GITHUB_TOKEN;
+    const githubToken = await getGithubToken(env);
     const repoConfig = await getRepoConfig(env);
     if (!githubToken || !repoConfig) {
       return jsonResponse(
@@ -174,7 +189,7 @@ export async function onRequestDelete({ request, env }) {
       return jsonResponse({ ok: false, error: "غير مصرح لك بالوصول" }, 401);
     }
 
-    const githubToken = env?.GITHUB_ASSETS_TOKEN || env?.GITHUB_TOKEN;
+    const githubToken = await getGithubToken(env);
     const repoConfig = await getRepoConfig(env);
     if (!githubToken || !repoConfig) {
       return jsonResponse(

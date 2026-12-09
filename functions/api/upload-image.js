@@ -62,8 +62,23 @@ export async function onRequestPost({ request, env }) {
       }, 401);
     }
 
+    async function getGithubToken(env) {
+  if (env?.DB) {
+    try {
+      const row = await env.DB.prepare(
+        "SELECT value FROM settings WHERE key = 'github_assets_token'"
+      ).first();
+      const dbToken = String(row?.value ?? "").trim();
+      if (dbToken) return dbToken;
+    } catch {
+      // ننتقل إلى متغير البيئة الاحتياطي
+    }
+  }
+  return String(env?.GITHUB_ASSETS_TOKEN || env?.GITHUB_TOKEN || "").trim();
+}
+
     // 3. التحقق من وجود رمز الوصول إلى المستودع وإعداداته
-    const githubToken = env.GITHUB_ASSETS_TOKEN;
+    const githubToken = await getGithubToken(env);
     const repoConfig = await getRepoConfig(env);
 
     if (!githubToken || !repoConfig) {

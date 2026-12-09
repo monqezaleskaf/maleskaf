@@ -107,9 +107,25 @@ export async function onRequest(context) {
     let imagePath = null;
     let imageVersion = null;
     let repoConfig = null;
+    let token = null;
+
+    async function getGithubToken(env) {
+      if (env?.DB) {
+        try {
+          const row = await env.DB.prepare(
+            "SELECT value FROM settings WHERE key = 'github_assets_token'"
+          ).first();
+          const dbToken = String(row?.value ?? "").trim();
+          if (dbToken) return dbToken;
+        } catch {
+          // ننتقل إلى متغير البيئة الاحتياطي
+        }
+      }
+      return String(env?.GITHUB_ASSETS_TOKEN || env?.GITHUB_TOKEN || "").trim();
+    }
 
     if (product.image_url) {
-      const token = env.GITHUB_ASSETS_TOKEN;
+      token = await getGithubToken(env);
       repoConfig = await getRepoConfig(env);
 
       if (!token || !repoConfig) {
@@ -173,7 +189,7 @@ export async function onRequest(context) {
         `https://api.github.com/repos/${repoConfig.owner}/${repoConfig.repo}/contents/${encodedPath}?ref=${encodeURIComponent(repoConfig.branch)}`;
 
       const githubHeaders = {
-        "Authorization": `Bearer ${env.GITHUB_ASSETS_TOKEN}`,
+        "Authorization": `Bearer ${token}`,
         "Accept": "application/vnd.github+json",
         "X-GitHub-Api-Version": "2022-11-28",
         "User-Agent": "Elsaadany-Store"

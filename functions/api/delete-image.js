@@ -1,7 +1,31 @@
-const GITHUB_OWNER = "monqezaleskaf";
-const GITHUB_REPO = "maleskaf";
-const GITHUB_BRANCH = "main";const STORE_LOGO_KEY = "Logo.png";
+const STORE_LOGO_KEY = "Logo.png";
 const WATERMARK_IMAGE_KEY = "Watermark.png";
+
+async function getRepoConfig(env) {
+  if (!env?.DB) return null;
+
+  try {
+    const rows = await env.DB.prepare(
+      "SELECT key, value FROM settings WHERE key IN ('image_repo_owner', 'image_repo_name', 'image_repo_branch')"
+    ).all();
+
+    const map = Object.fromEntries(
+      (rows?.results || []).map(r => [r.key, String(r.value ?? "").trim()])
+    );
+
+    const owner = map.image_repo_owner || "";
+    const repo = map.image_repo_name || "";
+    const branch = map.image_repo_branch || "";
+
+    if (!owner || !repo || !branch) {
+      return null;
+    }
+
+    return { owner, repo, branch };
+  } catch {
+    return null;
+  }
+}
 
 export async function onRequestPost({ request, env }) {
   try {
@@ -37,10 +61,11 @@ export async function onRequestPost({ request, env }) {
       }, 401);
     }
 
-    // 3. التحقق من وجود GitHub Token
+    // 3. التحقق من وجود GitHub Token وإعدادات المستودع
     const githubToken = env.GITHUB_ASSETS_TOKEN;
+    const repoConfig = await getRepoConfig(env);
 
-    if (!githubToken) {
+    if (!githubToken || !repoConfig) {
       return jsonResponse({
         ok: false,
         success: false,
@@ -145,7 +170,7 @@ export async function onRequestPost({ request, env }) {
       .join("/");
 
     const githubUrl =
-      `https://api.github.com/repos/${GITHUB_OWNER}/${GITHUB_REPO}/contents/${encodedPath}`;
+      `https://api.github.com/repos/${repoConfig.owner}/${repoConfig.repo}/contents/${encodedPath}`;
 
     const githubHeaders = {
       "Authorization": `Bearer ${githubToken}`,
@@ -156,7 +181,7 @@ export async function onRequestPost({ request, env }) {
 
     // 6. الحصول على بيانات الملف و SHA
     const fileResponse = await fetch(
-      `${githubUrl}?ref=${encodeURIComponent(GITHUB_BRANCH)}`,
+      `${githubUrl}?ref=${encodeURIComponent(repoConfig.branch)}`,
       {
         method: "GET",
         headers: githubHeaders
@@ -206,7 +231,7 @@ export async function onRequestPost({ request, env }) {
       body: JSON.stringify({
         message: deleteMessage,
         sha: fileData.sha,
-        branch: GITHUB_BRANCH
+        branch: repoConfig.branch
       })
     });
 

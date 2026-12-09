@@ -1,7 +1,30 @@
 ﻿
-const GITHUB_OWNER = "monqezaleskaf";
-const GITHUB_REPO = "maleskaf";
-const GITHUB_BRANCH = "main";
+async function getRepoConfig(env) {
+  if (!env?.DB) return null;
+
+  try {
+    const rows = await env.DB.prepare(
+      "SELECT key, value FROM settings WHERE key IN ('image_repo_owner', 'image_repo_name', 'image_repo_branch')"
+    ).all();
+
+    const map = Object.fromEntries(
+      (rows?.results || []).map(r => [r.key, String(r.value ?? "").trim()])
+    );
+
+    const owner = map.image_repo_owner || "";
+    const repo = map.image_repo_name || "";
+    const branch = map.image_repo_branch || "";
+
+    if (!owner || !repo || !branch) {
+      return null;
+    }
+
+    return { owner, repo, branch };
+  } catch {
+    return null;
+  }
+}
+
 export async function onRequest(context) {
   const { env, request } = context;
 
@@ -83,11 +106,13 @@ export async function onRequest(context) {
     // 6. تجهيز حذف صورة المنتج إن وجدت
     let imagePath = null;
     let imageVersion = null;
+    let repoConfig = null;
 
     if (product.image_url) {
       const token = env.GITHUB_ASSETS_TOKEN;
+      repoConfig = await getRepoConfig(env);
 
-      if (!token) {
+      if (!token || !repoConfig) {
         return jsonError(
           "إعدادات الاتصال بمستودع الصور غير جاهزة. لم يتم حذف المنتج.",
           503
@@ -138,14 +163,14 @@ export async function onRequest(context) {
     }
 
     // 7. حذف الصورة من GitHub أولاً
-    if (imagePath) {
+    if (imagePath && repoConfig) {
       const encodedPath = imagePath
         .split("/")
         .map(part => encodeURIComponent(part))
         .join("/");
 
       const githubApiUrl =
-        `https://api.github.com/repos/${GITHUB_OWNER}/${GITHUB_REPO}/contents/${encodedPath}?ref=${GITHUB_BRANCH}`;
+        `https://api.github.com/repos/${repoConfig.owner}/${repoConfig.repo}/contents/${encodedPath}?ref=${encodeURIComponent(repoConfig.branch)}`;
 
       const githubHeaders = {
         "Authorization": `Bearer ${env.GITHUB_ASSETS_TOKEN}`,
@@ -209,7 +234,7 @@ export async function onRequest(context) {
           body: JSON.stringify({
             message: `Delete product image ${productId}`,
             sha: fileData.sha,
-            branch: GITHUB_BRANCH
+            branch: repoConfig.branch
           })
         });
       } catch {

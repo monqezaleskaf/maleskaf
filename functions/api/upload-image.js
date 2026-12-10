@@ -229,7 +229,7 @@ export async function onRequestPost({ request, env }) {
       "Authorization": `Bearer ${githubToken}`,
       "Accept": "application/vnd.github+json",
       "X-GitHub-Api-Version": "2022-11-28",
-      "User-Agent": "Elsaadany-Store"
+      "User-Agent": "Store-Assets"
     };
 
     // 10. التحقق إذا كان الملف موجوداً مسبقاً للحصول على رقم بصمته

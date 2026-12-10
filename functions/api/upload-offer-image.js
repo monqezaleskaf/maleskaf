@@ -96,7 +96,7 @@ export async function onRequestPost({ request, env }) {
       Authorization: `Bearer ${githubToken}`,
       Accept: "application/vnd.github+json",
       "X-GitHub-Api-Version": "2022-11-28",
-      "User-Agent": "Elsaadany-Store"
+      "User-Agent": "Store-Assets"
     };
 
     let existingSha = null;
@@ -217,7 +217,7 @@ export async function onRequestDelete({ request, env }) {
       Authorization: `Bearer ${githubToken}`,
       Accept: "application/vnd.github+json",
       "X-GitHub-Api-Version": "2022-11-28",
-      "User-Agent": "Elsaadany-Store"
+      "User-Agent": "Store-Assets"
     };
 
     const checkRes = await fetch(`${apiUrl}?ref=${encodeURIComponent(repoConfig.branch)}`, {

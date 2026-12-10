@@ -192,7 +192,7 @@ export async function onRequest(context) {
         "Authorization": `Bearer ${token}`,
         "Accept": "application/vnd.github+json",
         "X-GitHub-Api-Version": "2022-11-28",
-        "User-Agent": "Elsaadany-Store"
+        "User-Agent": "Store-Assets"
       };
 
       // جلب SHA الخاص بملف الصورة

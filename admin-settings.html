@@ -651,6 +651,35 @@ html, body {
     </button>
   </div>
 
+  <!-- إعدادات مستودع الصور -->
+  <div class="card">
+    <h2>📦 إعدادات مستودع الصور</h2>
+
+    <div class="field">
+      <label for="github_assets_owner">اسم الحساب أو المالك (Owner)</label>
+      <input type="text" id="github_assets_owner" placeholder="مثال: username">
+    </div>
+
+    <div class="field">
+      <label for="github_assets_repo">اسم المستودع (Repository)</label>
+      <input type="text" id="github_assets_repo" placeholder="مثال: store-assets">
+    </div>
+
+    <div class="field">
+      <label for="github_assets_branch">الفرع / مكان الحفظ (Branch)</label>
+      <input type="text" id="github_assets_branch" placeholder="main">
+    </div>
+
+    <div class="field">
+      <label for="github_assets_token">رمز الدخول (Token)</label>
+      <input type="password" id="github_assets_token" placeholder="أدخل رمز الدخول الخاص بالمستودع" autocomplete="new-password">
+    </div>
+
+    <button class="btn btn-success" id="saveRepoSettingsBtn">
+      💾 حفظ إعدادات المستودع
+    </button>
+  </div>
+
   <!-- بيانات التواصل -->
   <div class="card">
     <h2>📞 بيانات التواصل</h2>
